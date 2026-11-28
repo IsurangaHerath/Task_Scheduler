@@ -1,0 +1,29 @@
+name: task-scheduler
+
+services:
+  app:
+    build: .
+    container_name: task-scheduler-app
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      POSTGRES_USER: taskscheduler
+      POSTGRES_DB: taskscheduler
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-taskpass}
+      DATABASE_URL: postgresql://taskscheduler:${DB_PASSWORD:-taskpass}@127.0.0.1:5432/taskscheduler?sslmode=disable
+      JWT_SECRET: ${JWT_SECRET:-change-this-jwt-secret}
+      JWT_EXPIRE: ${JWT_EXPIRE:-7d}
+      CLIENT_URL: http://localhost:5400
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+    ports:
+      - "5400:5000"   # web app + API  (http://localhost:5400)
+      - "5440:5432"   # PostgreSQL     (psql/DBeaver: localhost:5440)
+    volumes:
+      - task-scheduler-pgdata:/var/lib/postgresql/data
+
+volumes:
+  task-scheduler-pgdata:

@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+!**/.env.example
+**/.git
+**/server/data
+**/logs
+**/*.log
+**/.vscode
+**/.idea
+DEPLOYMENT.md
+Dockerfile
+docker-compose.yml

@@ -21,8 +21,11 @@ const cleanConnectionString = connectionString
     })()
   : undefined;
 
-const requireSsl = rawSslMode && !['disable', 'false', '0'].includes(rawSslMode.trim().toLowerCase());
-const ssl = process.env.NODE_ENV === 'production' || requireSsl
+const sslDisabled = rawSslMode && ['disable', 'false', '0'].includes(rawSslMode.trim().toLowerCase());
+const requireSsl = rawSslMode && !sslDisabled;
+const ssl = sslDisabled
+  ? false
+  : process.env.NODE_ENV === 'production' || requireSsl
   ? { rejectUnauthorized: false }
   : false;
 
