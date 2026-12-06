@@ -15,6 +15,8 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import toast from 'react-hot-toast';
+import Switch from '../components/ui/Switch';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '../components/ui/Tabs';
 import { isValidPassword, PASSWORD_MESSAGE } from '../utils/password';
 
 const Settings = () => {
@@ -121,25 +123,18 @@ const Settings = () => {
                 </p>
             </div>
 
-            {/* Tabs */}
-            <div className="flex flex-wrap gap-2 border-b border-primary-light/20 pb-4">
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+            <TabsList aria-label="Settings sections" className="border-b border-border-light pb-4">
                 {tabs.map((tab) => (
-                    <button
-                        key={tab.id}
-                        onClick={() => setActiveTab(tab.id)}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all ${activeTab === tab.id
-                                ? 'bg-primary-dark text-white'
-                                : 'text-text-secondary hover:bg-primary-light/30'
-                            }`}
-                    >
-                        <tab.icon className="w-4 h-4" />
+                    <TabsTrigger key={tab.id} value={tab.id}>
+                        <tab.icon className="w-4 h-4" aria-hidden="true" />
                         {tab.label}
-                    </button>
+                    </TabsTrigger>
                 ))}
-            </div>
+            </TabsList>
 
             {/* Profile Tab */}
-            {activeTab === 'profile' && (
+            <TabsContent value="profile">
                 <motion.div
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -185,10 +180,10 @@ const Settings = () => {
                         </button>
                     </form>
                 </motion.div>
-            )}
+            </TabsContent>
 
             {/* Security Tab */}
-            {activeTab === 'security' && (
+            <TabsContent value="security">
                 <motion.div
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -321,10 +316,10 @@ const Settings = () => {
                         )}
                     </div>
                 </motion.div>
-            )}
+            </TabsContent>
 
             {/* Notifications Tab */}
-            {activeTab === 'notifications' && (
+            <TabsContent value="notifications">
                 <motion.div
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -334,40 +329,32 @@ const Settings = () => {
                     <form onSubmit={handleSettingsSubmit} className="space-y-6">
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className="font-medium text-text-primary">Email Notifications</p>
+                                <p id="email-notifications-label" className="font-medium text-text-primary">Email Notifications</p>
                                 <p className="text-sm text-text-muted">Receive task reminders via email</p>
                             </div>
-                            <label className="relative inline-flex items-center cursor-pointer">
-                                <input
-                                    type="checkbox"
-                                    checked={settings.notifications.email}
-                                    onChange={(e) => setSettings({
-                                        ...settings,
-                                        notifications: { ...settings.notifications, email: e.target.checked }
-                                    })}
-                                    className="sr-only peer"
-                                />
-                                <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-dark"></div>
-                            </label>
+                            <Switch
+                                aria-labelledby="email-notifications-label"
+                                checked={settings.notifications.email}
+                                onCheckedChange={(checked) => setSettings({
+                                    ...settings,
+                                    notifications: { ...settings.notifications, email: checked }
+                                })}
+                            />
                         </div>
 
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className="font-medium text-text-primary">Browser Notifications</p>
+                                <p id="browser-notifications-label" className="font-medium text-text-primary">Browser Notifications</p>
                                 <p className="text-sm text-text-muted">Receive push notifications in browser</p>
                             </div>
-                            <label className="relative inline-flex items-center cursor-pointer">
-                                <input
-                                    type="checkbox"
-                                    checked={settings.notifications.browser}
-                                    onChange={(e) => setSettings({
-                                        ...settings,
-                                        notifications: { ...settings.notifications, browser: e.target.checked }
-                                    })}
-                                    className="sr-only peer"
-                                />
-                                <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-dark"></div>
-                            </label>
+                            <Switch
+                                aria-labelledby="browser-notifications-label"
+                                checked={settings.notifications.browser}
+                                onCheckedChange={(checked) => setSettings({
+                                    ...settings,
+                                    notifications: { ...settings.notifications, browser: checked }
+                                })}
+                            />
                         </div>
 
                         <div>
@@ -396,10 +383,10 @@ const Settings = () => {
                         </button>
                     </form>
                 </motion.div>
-            )}
+            </TabsContent>
 
             {/* Appearance Tab */}
-            {activeTab === 'appearance' && (
+            <TabsContent value="appearance">
                 <motion.div
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -409,49 +396,51 @@ const Settings = () => {
                     <div className="space-y-4">
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className="font-medium text-text-primary">Dark Mode</p>
+                                <p id="dark-mode-label" className="font-medium text-text-primary">Dark Mode</p>
                                 <p className="text-sm text-text-muted">Toggle dark/light theme</p>
                             </div>
-                            <button
-                                onClick={toggleTheme}
-                                className={`relative inline-flex items-center h-6 w-11 rounded-full transition-colors ${theme === 'dark' ? 'bg-primary-dark' : 'bg-gray-200'
-                                    }`}
-                            >
-                                <span
-                                    className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${theme === 'dark' ? 'translate-x-5' : 'translate-x-1'
-                                        }`}
-                                />
-                            </button>
+                            <Switch
+                                aria-labelledby="dark-mode-label"
+                                checked={theme === 'dark'}
+                                onCheckedChange={toggleTheme}
+                            />
                         </div>
 
                         <div className="grid grid-cols-2 gap-4 mt-6">
-                            <div
+                            <button
+                                type="button"
+                                aria-pressed={theme === 'light'}
                                 onClick={() => theme !== 'light' && toggleTheme()}
-                                className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${theme === 'light' ? 'border-primary-dark bg-primary-light/20' : 'border-gray-200'
+                                className={`p-4 rounded-xl border-2 text-left transition-all ${theme === 'light' ? 'border-primary-dark bg-primary-light/20' : 'border-border hover:border-text-muted'
                                     }`}
                             >
-                                <div className="bg-white rounded-lg p-4 shadow-sm">
-                                    <div className="h-4 w-20 bg-gray-200 rounded mb-2"></div>
-                                    <div className="h-3 w-32 bg-gray-100 rounded"></div>
+                                {/* Fixed light preview colours (independent of the active theme) */}
+                                <div className="bg-[#FFFFFF] border border-[#D6E4DC] rounded-lg p-4 shadow-sm" aria-hidden="true">
+                                    <div className="h-4 w-20 bg-[#D6E4DC] rounded mb-2"></div>
+                                    <div className="h-3 w-32 bg-[#EEF6F1] rounded"></div>
                                 </div>
                                 <p className="text-center mt-2 font-medium text-text-primary">Light</p>
-                            </div>
+                            </button>
 
-                            <div
+                            <button
+                                type="button"
+                                aria-pressed={theme === 'dark'}
                                 onClick={() => theme !== 'dark' && toggleTheme()}
-                                className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${theme === 'dark' ? 'border-primary-dark bg-primary-light/20' : 'border-gray-200'
+                                className={`p-4 rounded-xl border-2 text-left transition-all ${theme === 'dark' ? 'border-primary-dark bg-primary-light/20' : 'border-border hover:border-text-muted'
                                     }`}
                             >
-                                <div className="bg-gray-800 rounded-lg p-4 shadow-sm">
-                                    <div className="h-4 w-20 bg-gray-600 rounded mb-2"></div>
-                                    <div className="h-3 w-32 bg-gray-700 rounded"></div>
+                                {/* Fixed dark preview colours (independent of the active theme) */}
+                                <div className="bg-[#161B22] border border-[#30363D] rounded-lg p-4 shadow-sm" aria-hidden="true">
+                                    <div className="h-4 w-20 bg-[#30363D] rounded mb-2"></div>
+                                    <div className="h-3 w-32 bg-[#1C2330] rounded"></div>
                                 </div>
                                 <p className="text-center mt-2 font-medium text-text-primary">Dark</p>
-                            </div>
+                            </button>
                         </div>
                     </div>
                 </motion.div>
-            )}
+            </TabsContent>
+            </Tabs>
         </motion.div>
     );
 };

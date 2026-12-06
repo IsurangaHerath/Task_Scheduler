@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Plus, Filter, CheckCircle2 } from 'lucide-react';
 import { useTasks } from '../context/TaskContext';
+import EmptyState from '../components/ui/EmptyState';
+import { TaskListSkeleton } from '../components/ui/Skeleton';
 import TaskCard from '../components/tasks/TaskCard';
 import TaskModal from '../components/tasks/TaskModal';
 import TaskFilters from '../components/tasks/TaskFilters';
@@ -15,7 +17,7 @@ const TodayTasks = () => {
 
     useEffect(() => {
         fetchTodayTasks();
-    }, []);
+    }, [fetchTodayTasks]);
 
     // Filter tasks by priority
     const filteredTasks = todayTasks.filter(task => {
@@ -80,27 +82,21 @@ const TodayTasks = () => {
 
             {/* Tasks list */}
             {loading ? (
-                <div className="flex items-center justify-center py-12">
-                    <div className="spinner spinner-lg" />
-                </div>
+                <TaskListSkeleton />
             ) : filteredTasks.length === 0 ? (
-                <div className="card text-center py-12">
-                    <CheckCircle2 className="w-16 h-16 text-primary mx-auto mb-4" />
-                    <h3 className="text-lg font-semibold text-text-primary mb-2">
-                        No tasks for today
-                    </h3>
-                    <p className="text-text-secondary mb-4">
-                        {filterPriority !== 'all'
-                            ? `No ${filterPriority} priority tasks`
-                            : 'You have no tasks scheduled for today'}
-                    </p>
-                    <button
-                        onClick={() => setShowTaskModal(true)}
-                        className="btn-primary"
-                    >
-                        Add a task
-                    </button>
-                </div>
+                <EmptyState
+                    className="card"
+                    icon={CheckCircle2}
+                    title={filterPriority !== 'all' ? `No ${filterPriority} priority tasks today` : 'Your day is clear'}
+                    description={filterPriority !== 'all'
+                        ? 'Try another priority filter, or add a new task.'
+                        : 'Nothing is scheduled for today. Plan something or enjoy the free time.'}
+                    action={
+                        <button onClick={() => setShowTaskModal(true)} className="btn-primary">
+                            <Plus className="w-4 h-4" aria-hidden="true" /> Add a task
+                        </button>
+                    }
+                />
             ) : (
                 <div className="space-y-6">
                     {/* Pending tasks */}

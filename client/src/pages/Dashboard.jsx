@@ -5,7 +5,6 @@ import {
     CheckCircle2,
     Clock,
     AlertCircle,
-    TrendingUp,
     Plus,
     ArrowRight,
     Calendar
@@ -18,11 +17,14 @@ import TaskCard from '../components/tasks/TaskCard';
 import TaskModal from '../components/tasks/TaskModal';
 
 const Dashboard = () => {
-    const { stats, todayTasks, loading, refreshAll } = useTasks();
+    const { stats, todayTasks, refreshAll } = useTasks();
     const [showTaskModal, setShowTaskModal] = useState(false);
 
+    // Refresh once when the dashboard opens. refreshAll is recreated on every render,
+    // so depending on it would refetch continuously.
     useEffect(() => {
         refreshAll();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const containerVariants = {
@@ -183,7 +185,7 @@ const Dashboard = () => {
                             ))
                         ) : (
                             <div className="text-center py-8">
-                                <Calendar className="w-12 h-12 text-primary mx-auto mb-2" />
+                                <Calendar className="w-12 h-12 text-primary-dark mx-auto mb-2" />
                                 <p className="text-text-secondary">No tasks for today</p>
                                 <button
                                     onClick={() => setShowTaskModal(true)}

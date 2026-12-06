@@ -42,14 +42,14 @@ const AdminSessions = () => {
             <div className="flex items-center justify-between mb-8">
                 <div>
                     <h1 className="text-2xl font-bold text-text-primary flex items-center gap-2">
-                        <Users className="w-6 h-6 text-primary" />
+                        <Users className="w-6 h-6 text-primary-dark" />
                         Active Sessions
                     </h1>
                     <p className="text-text-muted">Currently logged-in users</p>
                 </div>
                 <button
                     onClick={loadSessions}
-                    className="flex items-center gap-2 px-4 py-2 bg-primary/10 text-primary rounded-lg hover:bg-primary/20 transition-colors"
+                    className="flex items-center gap-2 px-4 py-2 bg-primary-dark/10 text-primary-dark rounded-lg hover:bg-primary-dark/20 transition-colors"
                 >
                     <RefreshCw className="w-4 h-4" />
                     Refresh
@@ -81,7 +81,7 @@ const AdminSessions = () => {
                         >
                             <div className="flex items-start justify-between mb-4">
                                 <div className="flex items-center gap-3">
-                                    <div className="w-12 h-12 bg-gradient-to-br from-primary to-primary-dark rounded-full flex items-center justify-center text-white font-semibold text-lg">
+                                    <div className="w-12 h-12 bg-primary-dark rounded-full flex items-center justify-center text-primary-foreground font-semibold text-lg">
                                         {session.user?.name?.charAt(0).toUpperCase()}
                                     </div>
                                     <div>
@@ -100,7 +100,7 @@ const AdminSessions = () => {
                                     <span>Last active: {new Date(session.lastActive).toLocaleTimeString()}</span>
                                 </div>
                                 {session.user?.role === 'admin' && (
-                                    <span className="inline-block px-2 py-1 bg-primary/10 text-primary text-xs rounded-full">
+                                    <span className="inline-block px-2 py-1 bg-primary-dark/10 text-primary-dark text-xs rounded-full">
                                         Admin
                                     </span>
                                 )}

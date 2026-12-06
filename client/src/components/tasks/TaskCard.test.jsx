@@ -33,12 +33,12 @@ describe('TaskCard (compact)', () => {
 
     it('calls toggleComplete with the task id', async () => {
         render(<TaskCard task={baseTask} compact />);
-        await userEvent.click(screen.getByRole('button', { name: 'Mark as complete' }));
+        await userEvent.click(screen.getByRole('button', { name: /Mark as complete/ }));
         expect(toggleComplete).toHaveBeenCalledWith(42);
     });
 
     it('shows the incomplete action for completed tasks', () => {
         render(<TaskCard task={{ ...baseTask, status: 'completed' }} compact />);
-        expect(screen.getByRole('button', { name: 'Mark as incomplete' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /Mark as incomplete/ })).toBeInTheDocument();
     });
 });

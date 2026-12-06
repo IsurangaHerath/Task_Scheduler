@@ -10,7 +10,7 @@ import 'react-big-calendar/lib/css/react-big-calendar.css';
 const localizer = momentLocalizer(moment);
 
 const Calendar = () => {
-    const { getCalendarTasks, loading } = useTasks();
+    const { getCalendarTasks } = useTasks();
     const [events, setEvents] = useState([]);
     const [currentDate, setCurrentDate] = useState(new Date());
     const [view, setView] = useState('month');
@@ -55,9 +55,9 @@ const Calendar = () => {
     // Get priority color
     const getPriorityColor = (priority) => {
         const colors = {
-            low: '#A8E6CF',
-            medium: '#FFD93D',
-            high: '#FF6B6B'
+            low: 'rgb(var(--priority-low))',
+            medium: 'rgb(var(--priority-medium))',
+            high: 'rgb(var(--priority-high))'
         };
         return colors[priority] || colors.medium;
     };
@@ -70,12 +70,12 @@ const Calendar = () => {
                 borderRadius: '6px',
                 opacity: isCompleted ? 0.7 : 1,
                 borderLeft: `4px solid ${getPriorityColor(event.priority)}`,
-                backgroundColor: isCompleted ? '#A8E6CF' : '#fff',
-                color: '#1B4332',
+                backgroundColor: isCompleted ? 'rgb(var(--primary-soft))' : 'rgb(var(--surface))',
+                color: 'rgb(var(--text))',
                 display: 'block',
                 padding: '2px 6px',
                 fontSize: '12px',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
+                boxShadow: '0 1px 3px rgb(0 0 0 / 0.15)'
             }
         };
     };
@@ -231,6 +231,7 @@ const Calendar = () => {
                         onSelectSlot={handleSelectSlot}
                         selectable
                         views={['month', 'week', 'day']}
+                        toolbar={false}
                         popup
                         tooltipAccessor={(event) => `${event.title} - ${event.time}`}
                     />
@@ -244,8 +245,10 @@ const Calendar = () => {
                     onClose={() => {
                         setShowTaskModal(false);
                         setSelectedTask(null);
+                        setSelectedDate(null);
                     }}
                     task={selectedTask}
+                    defaultDate={selectedDate}
                 />
             )}
         </motion.div>

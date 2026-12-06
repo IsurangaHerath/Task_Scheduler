@@ -21,7 +21,7 @@ const TaskFilters = ({ filterPriority, setFilterPriority }) => {
                         key={priority.value}
                         onClick={() => setFilterPriority(priority.value)}
                         className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${filterPriority === priority.value
-                                ? 'bg-primary-dark text-white'
+                                ? 'bg-primary-dark text-primary-foreground'
                                 : 'bg-primary-light/30 text-text-primary hover:bg-primary-light/50'
                             }`}
                     >

@@ -1,9 +1,12 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { format } from 'date-fns';
-import { CheckCircle2, RotateCcw } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import { useTasks } from '../context/TaskContext';
+import EmptyState from '../components/ui/EmptyState';
+import { TaskListSkeleton } from '../components/ui/Skeleton';
 import TaskCard from '../components/tasks/TaskCard';
+import TaskModal from '../components/tasks/TaskModal';
 
 const CompletedTasks = () => {
     const { completedTasks, loading, fetchCompletedTasks } = useTasks();
@@ -11,7 +14,7 @@ const CompletedTasks = () => {
 
     useEffect(() => {
         fetchCompletedTasks(100);
-    }, []);
+    }, [fetchCompletedTasks]);
 
     // Group tasks by completion date
     const groupedTasks = completedTasks.reduce((groups, task) => {
@@ -72,19 +75,14 @@ const CompletedTasks = () => {
 
             {/* Tasks list */}
             {loading ? (
-                <div className="flex items-center justify-center py-12">
-                    <div className="spinner spinner-lg" />
-                </div>
+                <TaskListSkeleton />
             ) : completedTasks.length === 0 ? (
-                <div className="card text-center py-12">
-                    <CheckCircle2 className="w-16 h-16 text-text-muted mx-auto mb-4" />
-                    <h3 className="text-lg font-semibold text-text-primary mb-2">
-                        No completed tasks yet
-                    </h3>
-                    <p className="text-text-secondary">
-                        Tasks you complete will appear here
-                    </p>
-                </div>
+                <EmptyState
+                    className="card"
+                    icon={CheckCircle2}
+                    title="No completed tasks yet"
+                    description="Tasks you complete will show up here, grouped by day."
+                />
             ) : (
                 <div className="space-y-6">
                     {sortedDates.map((date) => (
@@ -106,6 +104,11 @@ const CompletedTasks = () => {
                         </div>
                     ))}
                 </div>
+            )}
+
+            {/* Edit modal (opened from a task card's menu) */}
+            {editingTask && (
+                <TaskModal isOpen task={editingTask} onClose={() => setEditingTask(null)} />
             )}
         </motion.div>
     );

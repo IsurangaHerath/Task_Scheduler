@@ -33,6 +33,11 @@ export default [
     languageOptions: { globals: { ...globals.node } },
   },
   {
+    // Context modules export a provider plus its hook (standard React pattern)
+    files: ['src/context/**/*.jsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
+  {
     files: ['src/**/*.test.{js,jsx}', 'src/test/**'],
     languageOptions: { globals: { ...globals.node, ...globals.vitest } },
   },

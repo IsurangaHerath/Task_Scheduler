@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -27,6 +28,14 @@ import { useAuth } from '../../context/AuthContext';
  */
 const Sidebar = ({ isOpen, onClose }) => {
     const { user, logout } = useAuth();
+
+    // Close the mobile drawer with Escape
+    useEffect(() => {
+        if (!isOpen) return undefined;
+        const onKeyDown = (e) => e.key === 'Escape' && onClose();
+        document.addEventListener('keydown', onKeyDown);
+        return () => document.removeEventListener('keydown', onKeyDown);
+    }, [isOpen, onClose]);
 
     // Standard navigation items available to all authenticated users
     const mainNavigationItems = [
@@ -71,36 +80,36 @@ const Sidebar = ({ isOpen, onClose }) => {
     const sidebarContent = (
         <div className="h-full flex flex-col">
             {/* Application Logo and Brand */}
-            <div className="p-6 border-b border-primary-light/30 dark:border-[#30363D] dark:bg-[#0D2818]">
+            <div className="p-6 border-b border-primary-light/30">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <div className="w-10 h-10 bg-gradient-to-br from-primary-light to-primary-dark rounded-xl flex items-center justify-center shadow-soft">
                             <CheckSquare className="w-5 h-5 text-white" />
                         </div>
-                        <span className="text-xl font-bold text-text-primary dark:text-[#C9D1D9]">TaskFlow</span>
+                        <span className="text-xl font-bold text-text-primary">TaskFlow</span>
                     </div>
                     {/* Close button for mobile sidebar */}
                     <button
                         onClick={onClose}
-                        className="lg:hidden p-2 hover:bg-primary-light/30 dark:hover:bg-[#30363D] rounded-lg transition-colors"
+                        className="lg:hidden p-2 hover:bg-primary-light/30 rounded-lg transition-colors"
                         aria-label="Close sidebar"
                     >
-                        <X className="w-5 h-5 text-text-secondary dark:text-[#8B949E]" />
+                        <X className="w-5 h-5 text-text-secondary" />
                     </button>
                 </div>
             </div>
 
             {/* Main Navigation Menu */}
-            <nav className="flex-1 p-4 space-y-1 overflow-y-auto scrollbar-thin">
+            <nav aria-label="Main" className="flex-1 min-h-0 p-4 space-y-1 overflow-y-auto scrollbar-thin">
                 {mainNavigationItems.map(renderNavLink)}
 
                 {/* Admin Section - Only visible to users with admin role */}
                 {user?.role === 'admin' && (
                     <>
                         <div className="pt-4 pb-2">
-                            <div className="h-px bg-primary-light/30 dark:bg-[#30363D]"></div>
+                            <div className="h-px bg-primary-light/30"></div>
                         </div>
-                        <p className="px-4 py-2 text-xs font-semibold text-text-muted dark:text-[#8B949E] uppercase tracking-wider">
+                        <p className="px-4 py-2 text-xs font-semibold text-text-muted uppercase tracking-wider">
                             Admin
                         </p>
                         {adminNavigationItems.map(renderNavLink)}
@@ -109,17 +118,17 @@ const Sidebar = ({ isOpen, onClose }) => {
             </nav>
 
             {/* User Profile and Logout Section */}
-            <div className="p-4 border-t border-primary-light/30 dark:border-[#30363D] dark:bg-[#0D2818]">
+            <div className="p-4 border-t border-primary-light/30">
                 {/* User Information Card */}
-                <div className="flex items-center gap-3 p-3 rounded-xl bg-primary-light/20 dark:bg-[#30363D]">
-                    <div className="w-10 h-10 bg-gradient-to-br from-primary to-primary-dark rounded-full flex items-center justify-center text-white font-semibold">
+                <div className="flex items-center gap-3 p-3 rounded-xl bg-primary-light/20">
+                    <div className="w-10 h-10 bg-primary-dark rounded-full flex items-center justify-center text-primary-foreground font-semibold">
                         {userInitial}
                     </div>
                     <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-text-primary dark:text-[#C9D1D9] truncate">
+                        <p className="text-sm font-medium text-text-primary truncate">
                             {displayName}
                         </p>
-                        <p className="text-xs text-text-muted dark:text-[#8B949E] truncate">
+                        <p className="text-xs text-text-muted truncate">
                             {displayEmail}
                         </p>
                     </div>
@@ -128,7 +137,7 @@ const Sidebar = ({ isOpen, onClose }) => {
                 {/* Logout Button */}
                 <button
                     onClick={logout}
-                    className="w-full mt-3 flex items-center gap-3 px-4 py-3 rounded-lg text-text-secondary dark:text-[#8B949E] hover:bg-priority-high/10 dark:hover:bg-[#f85149]/10 hover:text-priority-high dark:hover:text-[#f85149] transition-all duration-200"
+                    className="w-full mt-3 flex items-center gap-3 px-4 py-3 rounded-lg text-text-secondary hover:bg-priority-high/10 hover:text-priority-high transition-all duration-200"
                 >
                     <LogOut className="w-5 h-5" />
                     <span>Logout</span>
@@ -140,7 +149,7 @@ const Sidebar = ({ isOpen, onClose }) => {
     return (
         <>
             {/* Desktop Sidebar - Fixed position on large screens */}
-            <aside className="hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 lg:w-64 bg-background-sidebar dark:bg-[#0D2818] border-r border-primary-light/30 dark:border-[#30363D]">
+            <aside className="hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 lg:w-64 bg-background-sidebar border-r border-primary-light/30">
                 {sidebarContent}
             </aside>
 
@@ -152,7 +161,7 @@ const Sidebar = ({ isOpen, onClose }) => {
                         animate={{ x: 0 }}
                         exit={{ x: '-100%' }}
                         transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-                        className="fixed inset-y-0 left-0 w-64 bg-background-sidebar dark:bg-[#0D2818] border-r border-primary-light/30 dark:border-[#30363D] z-50 lg:hidden"
+                        className="fixed inset-y-0 left-0 w-64 bg-background-sidebar border-r border-primary-light/30 z-50 lg:hidden"
                     >
                         {sidebarContent}
                     </motion.aside>

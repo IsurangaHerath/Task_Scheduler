@@ -7,7 +7,7 @@ const AuthLayout = () => {
             <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-primary-light to-primary-dark p-12 flex-col justify-between">
                 <div>
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center">
+                        <div className="w-10 h-10 bg-background-card rounded-xl flex items-center justify-center">
                             <svg
                                 className="w-6 h-6 text-primary-dark"
                                 fill="none"
@@ -36,19 +36,19 @@ const AuthLayout = () => {
                     </p>
 
                     <div className="grid grid-cols-2 gap-4 mt-8">
-                        <div className="bg-white/20 backdrop-blur-sm rounded-xl p-4">
+                        <div className="bg-background-card/20 backdrop-blur-sm rounded-xl p-4">
                             <div className="text-3xl font-bold text-text-primary">100%</div>
                             <div className="text-text-secondary">Free to use</div>
                         </div>
-                        <div className="bg-white/20 backdrop-blur-sm rounded-xl p-4">
+                        <div className="bg-background-card/20 backdrop-blur-sm rounded-xl p-4">
                             <div className="text-3xl font-bold text-text-primary">∞</div>
                             <div className="text-text-secondary">Tasks</div>
                         </div>
-                        <div className="bg-white/20 backdrop-blur-sm rounded-xl p-4">
+                        <div className="bg-background-card/20 backdrop-blur-sm rounded-xl p-4">
                             <div className="text-3xl font-bold text-text-primary">🔔</div>
                             <div className="text-text-secondary">Reminders</div>
                         </div>
-                        <div className="bg-white/20 backdrop-blur-sm rounded-xl p-4">
+                        <div className="bg-background-card/20 backdrop-blur-sm rounded-xl p-4">
                             <div className="text-3xl font-bold text-text-primary">📊</div>
                             <div className="text-text-secondary">Analytics</div>
                         </div>
@@ -56,7 +56,7 @@ const AuthLayout = () => {
                 </div>
 
                 <div className="text-text-secondary text-sm">
-                    © 2024 TaskFlow. All rights reserved.
+                    © {new Date().getFullYear()} TaskFlow. All rights reserved.
                 </div>
             </div>
 

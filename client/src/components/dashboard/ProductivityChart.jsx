@@ -5,10 +5,14 @@ import {
     YAxis,
     CartesianGrid,
     Tooltip,
+    Legend,
     ResponsiveContainer
 } from 'recharts';
+import { useChartColors } from '../../utils/themeColors';
 
 const ProductivityChart = ({ data }) => {
+    const c = useChartColors();
+
     if (!data || data.length === 0) {
         return (
             <div className="h-64 flex items-center justify-center text-text-muted">
@@ -18,7 +22,7 @@ const ProductivityChart = ({ data }) => {
     }
 
     return (
-        <div className="h-64">
+        <div className="h-64" role="img" aria-label="Tasks due and completed per day over the last 7 days">
             <ResponsiveContainer width="100%" height="100%">
                 <AreaChart
                     data={data}
@@ -26,53 +30,64 @@ const ProductivityChart = ({ data }) => {
                 >
                     <defs>
                         <linearGradient id="colorCompleted" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#6BCB77" stopOpacity={0.3} />
-                            <stop offset="95%" stopColor="#6BCB77" stopOpacity={0} />
-                        </linearGradient>
-                        <linearGradient id="colorTotal" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#A8E6CF" stopOpacity={0.3} />
-                            <stop offset="95%" stopColor="#A8E6CF" stopOpacity={0} />
+                            <stop offset="5%" stopColor={c.completed} stopOpacity={0.25} />
+                            <stop offset="95%" stopColor={c.completed} stopOpacity={0} />
                         </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E8F5E9" />
+                    <CartesianGrid strokeDasharray="3 3" stroke={c.grid} vertical={false} />
                     <XAxis
                         dataKey="day"
-                        tick={{ fill: '#40916C', fontSize: 12 }}
+                        tick={{ fill: c.axis, fontSize: 12 }}
                         tickLine={false}
                         axisLine={false}
                     />
                     <YAxis
-                        tick={{ fill: '#40916C', fontSize: 12 }}
+                        tick={{ fill: c.axis, fontSize: 12 }}
                         tickLine={false}
                         axisLine={false}
                         allowDecimals={false}
                     />
                     <Tooltip
                         contentStyle={{
-                            backgroundColor: '#fff',
-                            border: 'none',
+                            backgroundColor: c.surface,
+                            border: `1px solid ${c.border}`,
                             borderRadius: '12px',
-                            boxShadow: '0 4px 12px rgba(168, 230, 207, 0.3)'
+                            color: c.text,
                         }}
-                        labelStyle={{ color: '#1B4332', fontWeight: 600 }}
+                        labelStyle={{ color: c.text, fontWeight: 600 }}
+                        itemStyle={{ color: c.text }}
+                        cursor={{ stroke: c.axis, strokeDasharray: '3 3' }}
                     />
+                    <Legend
+                        verticalAlign="top"
+                        align="right"
+                        height={28}
+                        iconType="plainline"
+                        wrapperStyle={{ fontSize: 12 }}
+                        formatter={(value) => <span style={{ color: c.text }}>{value}</span>}
+                    />
+                    {/* Due: dashed line (secondary cue besides colour); Completed: solid with soft fill */}
                     <Area
                         type="monotone"
                         dataKey="total"
-                        name="Total Tasks"
-                        stroke="#A8E6CF"
+                        name="Due"
+                        stroke={c.due}
                         strokeWidth={2}
-                        fillOpacity={1}
-                        fill="url(#colorTotal)"
+                        strokeDasharray="5 4"
+                        fill="none"
+                        dot={false}
+                        activeDot={{ r: 4, stroke: c.surface, strokeWidth: 2 }}
                     />
                     <Area
                         type="monotone"
                         dataKey="completed"
                         name="Completed"
-                        stroke="#6BCB77"
+                        stroke={c.completed}
                         strokeWidth={2}
                         fillOpacity={1}
                         fill="url(#colorCompleted)"
+                        dot={false}
+                        activeDot={{ r: 4, stroke: c.surface, strokeWidth: 2 }}
                     />
                 </AreaChart>
             </ResponsiveContainer>

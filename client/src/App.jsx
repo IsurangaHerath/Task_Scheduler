@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
+import { FullPageLoader } from './components/ui/Spinner';
 
 // Layout components
 import Layout from './components/common/Layout';
@@ -24,6 +25,7 @@ import WeeklyTracker from './pages/WeeklyTracker';
 import AdminDashboard from './pages/AdminDashboard';
 import AdminUsers from './pages/AdminUsers';
 import AdminSessions from './pages/AdminSessions';
+import NotFound from './pages/NotFound';
 
 /**
  * Protected Route Wrapper
@@ -36,11 +38,7 @@ const ProtectedRoute = ({ children }) => {
     const { isAuthenticated, loading } = useAuth();
 
     if (loading) {
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-background-main">
-                <div className="spinner spinner-lg"></div>
-            </div>
-        );
+        return <FullPageLoader />;
     }
 
     if (!isAuthenticated) {
@@ -62,11 +60,7 @@ const PublicRoute = ({ children }) => {
     const { isAuthenticated, loading } = useAuth();
 
     if (loading) {
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-background-main">
-                <div className="spinner spinner-lg"></div>
-            </div>
-        );
+        return <FullPageLoader />;
     }
 
     if (isAuthenticated) {
@@ -87,11 +81,7 @@ const AdminRoute = ({ children }) => {
     const { user, isAuthenticated, loading } = useAuth();
 
     if (loading) {
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-background-main">
-                <div className="spinner spinner-lg"></div>
-            </div>
-        );
+        return <FullPageLoader />;
     }
 
     if (!isAuthenticated) {
@@ -145,7 +135,7 @@ function App() {
             {/* Default and Catch-all Routes */}
             {/* Redirect root path and unknown routes to dashboard */}
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+            <Route path="*" element={<NotFound />} />
         </Routes>
     );
 }

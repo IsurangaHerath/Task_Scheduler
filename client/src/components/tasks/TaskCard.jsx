@@ -11,6 +11,12 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { useTasks } from '../../context/TaskContext';
+import {
+    DropdownMenu,
+    DropdownMenuTrigger,
+    DropdownMenuContent,
+    DropdownMenuItem,
+} from '../ui/DropdownMenu';
 
 /**
  * TaskCard Component
@@ -24,7 +30,6 @@ import { useTasks } from '../../context/TaskContext';
  */
 const TaskCard = ({ task, compact = false, onEdit }) => {
     const { toggleComplete, deleteTask } = useTasks();
-    const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isCompleting, setIsCompleting] = useState(false);
 
     // Handle task completion toggle with loading state
@@ -39,7 +44,6 @@ const TaskCard = ({ task, compact = false, onEdit }) => {
         if (window.confirm('Are you sure you want to delete this task?')) {
             await deleteTask(task._id);
         }
-        setIsMenuOpen(false);
     };
 
     // Handle edit action from menu
@@ -47,7 +51,6 @@ const TaskCard = ({ task, compact = false, onEdit }) => {
         if (onEdit) {
             onEdit(task);
         }
-        setIsMenuOpen(false);
     };
 
     // Get priority indicator color
@@ -82,7 +85,7 @@ const TaskCard = ({ task, compact = false, onEdit }) => {
             return `flex items-center gap-3 p-3 rounded-lg border transition-all ${
                 isCompleted
                     ? 'bg-primary-light/20 border-primary-light/30'
-                    : 'bg-background-card border-gray-100 hover:border-primary-light/50'
+                    : 'bg-background-card border-border-light hover:border-primary-light/50'
             }`;
         }
         return `card-hover relative ${isCompleted ? 'opacity-75' : ''}`;
@@ -103,7 +106,7 @@ const TaskCard = ({ task, compact = false, onEdit }) => {
                     onClick={handleToggleComplete}
                     disabled={isCompleting}
                     className="flex-shrink-0"
-                    aria-label={isCompleted ? 'Mark as incomplete' : 'Mark as complete'}
+                    aria-label={`${isCompleted ? 'Mark as incomplete' : 'Mark as complete'}: ${task.title}`}
                 >
                     {isCompleted ? (
                         <CheckCircle2 className="w-5 h-5 text-status-success" />
@@ -146,7 +149,7 @@ const TaskCard = ({ task, compact = false, onEdit }) => {
                     onClick={handleToggleComplete}
                     disabled={isCompleting}
                     className="flex-shrink-0 mt-1"
-                    aria-label={isCompleted ? 'Mark as incomplete' : 'Mark as complete'}
+                    aria-label={`${isCompleted ? 'Mark as incomplete' : 'Mark as complete'}: ${task.title}`}
                 >
                     {isCompleted ? (
                         <CheckCircle2 className="w-6 h-6 text-status-success" />
@@ -166,38 +169,22 @@ const TaskCard = ({ task, compact = false, onEdit }) => {
                         </h3>
 
                         {/* Actions Menu */}
-                        <div className="relative">
-                            <button
-                                onClick={() => setIsMenuOpen(!isMenuOpen)}
-                                className="p-1 hover:bg-primary-light/30 rounded-lg transition-colors"
-                                aria-label="Task options"
+                        <DropdownMenu>
+                            <DropdownMenuTrigger
+                                className="p-1 -m-1 rounded-lg text-text-muted hover:text-text-primary hover:bg-background-muted transition-colors"
+                                aria-label={`Options for ${task.title}`}
                             >
-                                <MoreVertical className="w-4 h-4 text-text-muted" />
-                            </button>
-
-                            {isMenuOpen && (
-                                <motion.div
-                                    initial={{ opacity: 0, scale: 0.95 }}
-                                    animate={{ opacity: 1, scale: 1 }}
-                                    className="absolute right-0 mt-1 w-36 bg-background-card rounded-lg shadow-hover border border-primary-light/20 overflow-hidden z-10"
-                                >
-                                    <button
-                                        onClick={handleEdit}
-                                        className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-secondary hover:bg-primary-light/30 transition-colors"
-                                    >
-                                        <Edit2 className="w-4 h-4" />
-                                        Edit
-                                    </button>
-                                    <button
-                                        onClick={handleDelete}
-                                        className="w-full flex items-center gap-2 px-3 py-2 text-sm text-priority-high hover:bg-priority-high/10 transition-colors"
-                                    >
-                                        <Trash2 className="w-4 h-4" />
-                                        Delete
-                                    </button>
-                                </motion.div>
-                            )}
-                        </div>
+                                <MoreVertical className="w-4 h-4" />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent className="min-w-[9rem]">
+                                <DropdownMenuItem onSelect={handleEdit}>
+                                    <Edit2 className="w-4 h-4" aria-hidden="true" /> Edit
+                                </DropdownMenuItem>
+                                <DropdownMenuItem destructive onSelect={handleDelete}>
+                                    <Trash2 className="w-4 h-4" aria-hidden="true" /> Delete
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
                     </div>
 
                     {/* Task Description */}
@@ -211,13 +198,13 @@ const TaskCard = ({ task, compact = false, onEdit }) => {
                     <div className="flex flex-wrap items-center gap-3 mt-3">
                         {/* Due Date */}
                         <div className="flex items-center gap-1 text-sm text-text-muted">
-                            <Calendar className="w-4 h-4" />
+                            <Calendar className="w-4 h-4" aria-hidden="true" />
                             <span>{formattedDueDate}</span>
                         </div>
 
                         {/* Due Time */}
                         <div className="flex items-center gap-1 text-sm text-text-muted">
-                            <Clock className="w-4 h-4" />
+                            <Clock className="w-4 h-4" aria-hidden="true" />
                             <span>{task.time}</span>
                         </div>
 
@@ -228,7 +215,7 @@ const TaskCard = ({ task, compact = false, onEdit }) => {
 
                         {/* Category Badge (only shown if not general) */}
                         {task.category && task.category !== 'general' && (
-                            <span className="badge bg-gray-100 text-gray-600">
+                            <span className="badge-neutral">
                                 {task.category}
                             </span>
                         )}

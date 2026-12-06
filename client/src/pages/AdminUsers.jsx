@@ -1,20 +1,15 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import adminService from '../services/adminService';
 import toast from 'react-hot-toast';
-import { Users, Search, Trash2, Shield, ShieldOff, ToggleLeft, ToggleRight, X } from 'lucide-react';
+import { Search, Trash2, Shield, ShieldOff, ToggleLeft, ToggleRight } from 'lucide-react';
 
 const AdminUsers = () => {
     const [users, setUsers] = useState([]);
     const [loading, setLoading] = useState(true);
     const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
     const [searchTerm, setSearchTerm] = useState('');
-    const [selectedUser, setSelectedUser] = useState(null);
 
-    useEffect(() => {
-        loadUsers();
-    }, [pagination.page]);
-
-    const loadUsers = async () => {
+    const loadUsers = useCallback(async () => {
         try {
             setLoading(true);
             const response = await adminService.getUsers(pagination.page);
@@ -25,7 +20,11 @@ const AdminUsers = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [pagination.page]);
+
+    useEffect(() => {
+        loadUsers();
+    }, [loadUsers]);
 
     const handleStatusToggle = async (userId, currentStatus) => {
         const newStatus = currentStatus === 'active' ? 'disabled' : 'active';
@@ -59,15 +58,6 @@ const AdminUsers = () => {
             loadUsers();
         } catch (error) {
             toast.error(error.response?.data?.message || 'Failed to delete user');
-        }
-    };
-
-    const handleViewUser = async (userId) => {
-        try {
-            const response = await adminService.getUser(userId);
-            setSelectedUser(response.data.data);
-        } catch (error) {
-            toast.error('Failed to load user details');
         }
     };
 
@@ -127,7 +117,7 @@ const AdminUsers = () => {
                                     <tr key={user.id} className="hover:bg-primary-light/5 transition-colors">
                                         <td className="px-6 py-4">
                                             <div className="flex items-center gap-3">
-                                                <div className="w-10 h-10 bg-gradient-to-br from-primary to-primary-dark rounded-full flex items-center justify-center text-white font-semibold">
+                                                <div className="w-10 h-10 bg-primary-dark rounded-full flex items-center justify-center text-primary-foreground font-semibold">
                                                     {user.name.charAt(0).toUpperCase()}
                                                 </div>
                                                 <span className="font-medium text-text-primary">{user.name}</span>
@@ -137,17 +127,17 @@ const AdminUsers = () => {
                                         <td className="px-6 py-4">
                                             <span className={`px-3 py-1 rounded-full text-xs font-medium ${
                                                 user.role === 'admin' 
-                                                    ? 'bg-primary/10 text-primary' 
-                                                    : 'bg-primary-light/20 text-text-secondary'
+                                                    ? 'bg-primary-dark/10 text-primary-dark' 
+                                                    : 'bg-background-muted text-text-secondary'
                                             }`}>
                                                 {user.role}
                                             </span>
                                         </td>
                                         <td className="px-6 py-4">
                                             <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                                                user.status === 'active' 
-                                                    ? 'bg-priority-high/10 text-priority-high' 
-                                                    : 'bg-priority-medium/10 text-priority-medium'
+                                                user.status === 'active'
+                                                    ? 'bg-status-success/15 text-status-success'
+                                                    : 'bg-status-warning/15 text-status-warning'
                                             }`}>
                                                 {user.status}
                                             </span>
@@ -165,7 +155,7 @@ const AdminUsers = () => {
                                                     {user.role === 'admin' ? (
                                                         <ShieldOff className="w-4 h-4 text-priority-medium" />
                                                     ) : (
-                                                        <Shield className="w-4 h-4 text-primary" />
+                                                        <Shield className="w-4 h-4 text-primary-dark" />
                                                     )}
                                                 </button>
                                                 <button

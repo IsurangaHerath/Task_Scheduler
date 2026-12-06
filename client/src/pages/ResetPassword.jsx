@@ -119,7 +119,7 @@ const ResetPassword = () => {
                 </div>
 
                 <div className="text-center mb-8">
-                    <div className="inline-flex items-center justify-center w-16 h-16 bg-red-100 rounded-full mb-4">
+                    <div className="inline-flex items-center justify-center w-16 h-16 bg-status-error/10 rounded-full mb-4">
                         <AlertCircle className="w-8 h-8 text-priority-high" />
                     </div>
                     <h1 className="text-2xl font-bold text-text-primary mb-2">Invalid Reset Link</h1>
@@ -183,7 +183,7 @@ const ResetPassword = () => {
                 </div>
 
                 <div className="text-center mb-8">
-                    <div className="inline-flex items-center justify-center w-16 h-16 bg-green-100 rounded-full mb-4">
+                    <div className="inline-flex items-center justify-center w-16 h-16 bg-status-success/10 rounded-full mb-4">
                         <CheckCircle className="w-8 h-8 text-status-success" />
                     </div>
                     <h1 className="text-2xl font-bold text-text-primary mb-2">Password Reset Complete</h1>
@@ -193,8 +193,8 @@ const ResetPassword = () => {
                 </div>
 
                 {/* Success notice */}
-                <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
-                    <p className="text-sm text-green-800">
+                <div className="bg-status-success/10 border border-green-200 rounded-lg p-4 mb-6">
+                    <p className="text-sm text-status-success">
                         You can now log in with your new password.
                     </p>
                 </div>
@@ -250,8 +250,8 @@ const ResetPassword = () => {
 
             {/* General error message */}
             {errors.general && (
-                <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
-                    <p className="text-sm text-red-600">{errors.general}</p>
+                <div className="bg-status-error/10 border border-status-error/40 rounded-lg p-4 mb-6">
+                    <p className="text-sm text-status-error">{errors.general}</p>
                 </div>
             )}
 
@@ -315,7 +315,7 @@ const ResetPassword = () => {
                 </div>
 
                 {/* Password requirements hint */}
-                <div className="bg-gray-50 rounded-lg p-3">
+                <div className="bg-background-muted rounded-lg p-3">
                     <p className="text-xs text-text-muted mb-2">Password requirements:</p>
                     <ul className="text-xs text-text-muted space-y-1">
                         <li className={password.length >= 8 ? 'text-status-success' : ''}>

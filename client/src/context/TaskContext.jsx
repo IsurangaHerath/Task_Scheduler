@@ -324,6 +324,8 @@ export const TaskProvider = ({ children }) => {
             setCompletedTasks([]);
             setStats(null);
         }
+        // Runs only when the login state changes; refreshAll is not memoized.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isAuthenticated]);
 
     const value = {

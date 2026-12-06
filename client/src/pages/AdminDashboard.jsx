@@ -48,8 +48,8 @@ const AdminDashboard = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
                 <div className="bg-background-card p-6 rounded-xl border border-primary-light/30">
                     <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
-                            <Users className="w-6 h-6 text-primary" />
+                        <div className="w-12 h-12 bg-primary-dark/10 rounded-lg flex items-center justify-center">
+                            <Users className="w-6 h-6 text-primary-dark" />
                         </div>
                         <div>
                             <p className="text-text-muted text-sm">Total Users</p>
@@ -98,14 +98,14 @@ const AdminDashboard = () => {
             {/* Weekly Activity */}
             <div className="bg-background-card p-6 rounded-xl border border-primary-light/30 mb-8">
                 <div className="flex items-center gap-2 mb-6">
-                    <Activity className="w-5 h-5 text-primary" />
+                    <Activity className="w-5 h-5 text-primary-dark" />
                     <h2 className="text-lg font-semibold text-text-primary">Weekly Activity</h2>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
                     <div className="bg-primary-light/10 p-4 rounded-lg">
                         <div className="flex items-center gap-2 mb-2">
-                            <TrendingUp className="w-4 h-4 text-primary" />
+                            <TrendingUp className="w-4 h-4 text-primary-dark" />
                             <span className="text-text-muted text-sm">Tasks Created</span>
                         </div>
                         <p className="text-2xl font-bold text-text-primary">{activity?.summary?.tasksCreatedLastWeek || 0}</p>

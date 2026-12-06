@@ -110,7 +110,7 @@ function WeeklyTaskTracker() {
 
     return (
         <div className="space-y-6">
-            <div className="bg-white rounded-xl shadow-card p-6">
+            <div className="bg-background-card rounded-xl shadow-card p-6">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
                     <h2 className="text-2xl font-bold text-text-primary">Weekly Task Tracker</h2>
                     
@@ -149,7 +149,7 @@ function WeeklyTaskTracker() {
                 </div>
 
                 {error && (
-                    <div className="mb-4 p-3 bg-red-100 text-red-600 rounded-lg">
+                    <div className="mb-4 p-3 bg-status-error/10 text-status-error rounded-lg">
                         {error}
                     </div>
                 )}
@@ -161,12 +161,12 @@ function WeeklyTaskTracker() {
                             value={newTaskName}
                             onChange={(e) => setNewTaskName(e.target.value)}
                             placeholder="Enter new task name..."
-                            className="flex-1 px-4 py-2 border border-gray-200 rounded-lg bg-white text-text-primary placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-primary-dark"
+                            className="flex-1 px-4 py-2 border border-border rounded-lg bg-background-card text-text-primary placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-primary-dark"
                         />
                         <button
                             type="submit"
                             disabled={!newTaskName.trim()}
-                            className="px-4 py-2 bg-primary-dark hover:bg-primary-hover disabled:bg-gray-300 text-white font-medium rounded-lg transition-colors"
+                            className="px-4 py-2 bg-primary-dark hover:bg-primary-hover disabled:bg-border text-primary-foreground font-medium rounded-lg transition-colors"
                         >
                             Add Task
                         </button>
@@ -181,9 +181,9 @@ function WeeklyTaskTracker() {
                     <div className="overflow-x-auto">
                         <table className="w-full">
                             <thead>
-                                <tr className="border-b border-gray-200">
+                                <tr className="border-b border-border">
                                     <th className="px-3 py-3 text-left text-sm font-semibold text-text-secondary">Task</th>
-                                    {DAYS_OF_WEEK.map((day, index) => (
+                                    {DAYS_OF_WEEK.map((day) => (
                                         <th key={day} className="px-3 py-3 text-center text-sm font-semibold text-text-secondary">
                                             {day}
                                         </th>
@@ -193,7 +193,7 @@ function WeeklyTaskTracker() {
                             </thead>
                             <tbody>
                                 {tasks.map((task) => (
-                                    <tr key={task.id} className="border-b border-gray-100 hover:bg-gray-50">
+                                    <tr key={task.id} className="border-b border-border-light hover:bg-background-muted">
                                         <td className="px-3 py-3 text-sm text-text-primary font-medium">
                                             {task.name}
                                         </td>
@@ -207,8 +207,8 @@ function WeeklyTaskTracker() {
                                                         onClick={() => handleToggleDay(task.id, dayIndex)}
                                                         className={`w-6 h-6 rounded border-2 flex items-center justify-center transition-colors ${
                                                             isCompleted
-                                                                ? 'bg-primary-dark border-primary-dark text-white'
-                                                                : 'border-gray-300 hover:border-primary-dark'
+                                                                ? 'bg-primary-dark border-primary-dark text-primary-foreground'
+                                                                : 'border-border hover:border-primary-dark'
                                                         }`}
                                                     >
                                                         {isCompleted && (
@@ -223,7 +223,7 @@ function WeeklyTaskTracker() {
                                         <td className="px-3 py-3 text-center">
                                             <button
                                                 onClick={() => handleDeleteTask(task.id)}
-                                                className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded transition-colors"
+                                                className="p-1.5 text-status-error hover:text-status-error hover:bg-status-error/10 rounded transition-colors"
                                                 title="Delete task"
                                             >
                                                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -239,7 +239,7 @@ function WeeklyTaskTracker() {
                 )}
             </div>
 
-            <div className="bg-white rounded-xl shadow-card p-6">
+            <div className="bg-background-card rounded-xl shadow-card p-6">
                 <h3 className="text-xl font-bold text-text-primary mb-4">Weekly Progress</h3>
                 
                 <div className="grid grid-cols-3 gap-4 mb-4">
@@ -247,17 +247,17 @@ function WeeklyTaskTracker() {
                         <div className="text-3xl font-bold text-primary-dark">{progress.completed}</div>
                         <div className="text-sm text-text-secondary">Completed</div>
                     </div>
-                    <div className="text-center p-4 bg-red-100 rounded-lg">
-                        <div className="text-3xl font-bold text-red-600">{progress.missed}</div>
-                        <div className="text-sm text-red-600">Missed</div>
+                    <div className="text-center p-4 bg-status-error/10 rounded-lg">
+                        <div className="text-3xl font-bold text-status-error">{progress.missed}</div>
+                        <div className="text-sm text-status-error">Missed</div>
                     </div>
-                    <div className="text-center p-4 bg-blue-100 rounded-lg">
-                        <div className="text-3xl font-bold text-blue-600">{progress.completionRate}%</div>
-                        <div className="text-sm text-blue-600">Completion Rate</div>
+                    <div className="text-center p-4 bg-status-info/10 rounded-lg">
+                        <div className="text-3xl font-bold text-status-info">{progress.completionRate}%</div>
+                        <div className="text-sm text-status-info">Completion Rate</div>
                     </div>
                 </div>
 
-                <div className="w-full bg-gray-200 rounded-full h-3">
+                <div className="w-full bg-background-muted rounded-full h-3">
                     <div
                         className="bg-primary-dark h-3 rounded-full transition-all duration-300"
                         style={{ width: `${progress.completionRate}%` }}

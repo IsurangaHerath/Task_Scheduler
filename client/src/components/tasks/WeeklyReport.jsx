@@ -22,9 +22,7 @@ import {
     Calendar,
     CheckCircle,
     XCircle,
-    Clock,
     TrendingUp,
-    Filter,
     ChevronLeft,
     ChevronRight,
     RotateCcw
@@ -32,18 +30,10 @@ import {
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 import weeklyService from '../../services/weeklyService';
+import { useChartColors, getThemeColor } from '../../utils/themeColors';
 
 const DAYS_OF_WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const FULL_DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-
-const COLORS = {
-    completed: '#6BCB77',
-    missed: '#FF6B6B',
-    pending: '#A8E6CF',
-    primary: '#6BCB77',
-    secondary: '#40916C',
-    gradient: ['#6BCB77', '#A8E6CF', '#FFD93D', '#FF6B6B']
-};
 
 function getWeekStartDate(date = new Date()) {
     const d = new Date(date);
@@ -88,7 +78,7 @@ function StatCard({ icon: Icon, label, value, subValue, color, delay }) {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay, duration: 0.4 }}
-            className="bg-white rounded-xl shadow-card p-4 hover:shadow-hover transition-shadow duration-300"
+            className="bg-background-card rounded-xl shadow-card p-4 hover:shadow-hover transition-shadow duration-300"
         >
             <div className="flex items-center gap-3">
                 <div className={`p-2.5 rounded-lg ${color}`}>
@@ -105,6 +95,7 @@ function StatCard({ icon: Icon, label, value, subValue, color, delay }) {
 }
 
 function WeeklyReport() {
+    const chartColors = useChartColors();
     const reportRef = useRef(null);
     const [tasks, setTasks] = useState([]);
     const [progress, setProgress] = useState({ completed: 0, missed: 0, total: 0, completionRate: 0 });
@@ -191,8 +182,8 @@ function WeeklyReport() {
         const notCompleted = totalPossible - completed;
         
         return [
-            { name: 'Completed', value: completed, color: COLORS.completed },
-            { name: 'Not Completed', value: notCompleted, color: COLORS.missed }
+            { name: 'Completed', value: completed, color: chartColors.completed },
+            { name: 'Not Completed', value: notCompleted, color: chartColors.missed }
         ];
     };
 
@@ -221,7 +212,7 @@ function WeeklyReport() {
         try {
             const canvas = await html2canvas(reportRef.current, {
                 scale: 2,
-                backgroundColor: '#F5FBF7',
+                backgroundColor: getThemeColor('bg'),
                 logging: false
             });
             
@@ -244,7 +235,7 @@ function WeeklyReport() {
         try {
             const canvas = await html2canvas(reportRef.current, {
                 scale: 2,
-                backgroundColor: '#F5FBF7',
+                backgroundColor: getThemeColor('bg'),
                 logging: false
             });
             
@@ -287,7 +278,7 @@ function WeeklyReport() {
             <motion.div 
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="bg-white rounded-xl shadow-card p-6"
+                className="bg-background-card rounded-xl shadow-card p-6"
             >
                 <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-4">
                     <div>
@@ -307,7 +298,7 @@ function WeeklyReport() {
                             whileTap={{ scale: 0.98 }}
                             onClick={() => setShowExportMenu(!showExportMenu)}
                             disabled={exporting}
-                            className="flex items-center gap-2 px-4 py-2 bg-primary-dark text-white text-sm font-medium rounded-lg hover:bg-primary-hover transition-colors disabled:opacity-50"
+                            className="flex items-center gap-2 px-4 py-2 bg-primary-dark text-primary-foreground text-sm font-medium rounded-lg hover:bg-primary-hover transition-colors disabled:opacity-50"
                         >
                             <Download className="w-4 h-4" />
                             {exporting ? 'Exporting...' : 'Export Report'}
@@ -319,20 +310,20 @@ function WeeklyReport() {
                                     initial={{ opacity: 0, y: 10 }}
                                     animate={{ opacity: 1, y: 0 }}
                                     exit={{ opacity: 0, y: 10 }}
-                                    className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-100 py-1 z-20"
+                                    className="absolute right-0 mt-2 w-48 bg-background-card rounded-lg shadow-lg border border-border-light py-1 z-20"
                                 >
                                     <button
                                         onClick={exportAsImage}
-                                        className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-text-primary hover:bg-gray-50 transition-colors"
+                                        className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-text-primary hover:bg-background-muted transition-colors"
                                     >
                                         <FileImage className="w-4 h-4 text-primary-dark" />
                                         Download as PNG
                                     </button>
                                     <button
                                         onClick={exportAsPDF}
-                                        className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-text-primary hover:bg-gray-50 transition-colors"
+                                        className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-text-primary hover:bg-background-muted transition-colors"
                                     >
-                                        <FileText className="w-4 h-4 text-red-500" />
+                                        <FileText className="w-4 h-4 text-status-error" />
                                         Download as PDF
                                     </button>
                                 </motion.div>
@@ -346,7 +337,7 @@ function WeeklyReport() {
                     <div className="flex items-center gap-2">
                         <button
                             onClick={goToPreviousWeek}
-                            className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-text-secondary transition-colors"
+                            className="p-2 rounded-lg bg-background-muted hover:bg-background-muted text-text-secondary transition-colors"
                         >
                             <ChevronLeft className="w-4 h-4" />
                         </button>
@@ -361,7 +352,7 @@ function WeeklyReport() {
                         
                         <button
                             onClick={goToNextWeek}
-                            className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-text-secondary transition-colors"
+                            className="p-2 rounded-lg bg-background-muted hover:bg-background-muted text-text-secondary transition-colors"
                         >
                             <ChevronRight className="w-4 h-4" />
                         </button>
@@ -426,7 +417,7 @@ function WeeklyReport() {
                         variants={chartVariants}
                         initial="hidden"
                         animate="visible"
-                        className="bg-white rounded-xl shadow-card p-5"
+                        className="bg-background-card rounded-xl shadow-card p-5"
                     >
                         <h3 className="text-sm font-semibold text-text-primary mb-4 flex items-center gap-2">
                             <div className="w-2 h-2 bg-primary-dark rounded-full"></div>
@@ -435,33 +426,34 @@ function WeeklyReport() {
                         <div className="h-64">
                             <ResponsiveContainer width="100%" height="100%">
                                 <BarChart data={dailyData} margin={{ top: 5, right: 5, left: -20, bottom: 5 }}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke="#E8F5E9" vertical={false} />
+                                    <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} vertical={false} />
                                     <XAxis 
                                         dataKey="day" 
-                                        tick={{ fill: '#40916C', fontSize: 11 }}
+                                        tick={{ fill: chartColors.axis, fontSize: 11 }}
                                         tickLine={false}
                                         axisLine={false}
                                     />
                                     <YAxis 
                                         allowDecimals={false}
-                                        tick={{ fill: '#40916C', fontSize: 11 }}
+                                        tick={{ fill: chartColors.axis, fontSize: 11 }}
                                         tickLine={false}
                                         axisLine={false}
                                     />
                                     <Tooltip
                                         contentStyle={{
-                                            backgroundColor: '#fff',
-                                            border: 'none',
+                                            backgroundColor: chartColors.surface,
+                                            border: `1px solid ${chartColors.border}`,
+                                            color: chartColors.text,
                                             borderRadius: '10px',
                                             boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
                                             fontSize: '12px'
                                         }}
-                                        labelStyle={{ color: '#1B4332', fontWeight: 600 }}
+                                        labelStyle={{ color: chartColors.text, fontWeight: 600 }}
                                     />
                                     <Bar 
                                         dataKey="completed" 
                                         name="Completed"
-                                        fill={COLORS.completed} 
+                                        fill={chartColors.completed} 
                                         radius={[4, 4, 0, 0]}
                                         animationDuration={1000}
                                         animationBegin={200}
@@ -469,7 +461,7 @@ function WeeklyReport() {
                                     <Bar 
                                         dataKey="missed" 
                                         name="Missed"
-                                        fill={COLORS.missed} 
+                                        fill={chartColors.missed} 
                                         radius={[4, 4, 0, 0]}
                                         animationDuration={1000}
                                         animationBegin={400}
@@ -484,7 +476,7 @@ function WeeklyReport() {
                         variants={chartVariants}
                         initial="hidden"
                         animate="visible"
-                        className="bg-white rounded-xl shadow-card p-5"
+                        className="bg-background-card rounded-xl shadow-card p-5"
                     >
                         <h3 className="text-sm font-semibold text-text-primary mb-4 flex items-center gap-2">
                             <div className="w-2 h-2 bg-status-success rounded-full"></div>
@@ -510,8 +502,9 @@ function WeeklyReport() {
                                     </Pie>
                                     <Tooltip
                                         contentStyle={{
-                                            backgroundColor: '#fff',
-                                            border: 'none',
+                                            backgroundColor: chartColors.surface,
+                                            border: `1px solid ${chartColors.border}`,
+                                            color: chartColors.text,
                                             borderRadius: '10px',
                                             boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
                                             fontSize: '12px'
@@ -532,7 +525,7 @@ function WeeklyReport() {
                         variants={chartVariants}
                         initial="hidden"
                         animate="visible"
-                        className="bg-white rounded-xl shadow-card p-5 lg:col-span-2"
+                        className="bg-background-card rounded-xl shadow-card p-5 lg:col-span-2"
                     >
                         <h3 className="text-sm font-semibold text-text-primary mb-4 flex items-center gap-2">
                             <div className="w-2 h-2 bg-secondary rounded-full"></div>
@@ -543,32 +536,33 @@ function WeeklyReport() {
                                 <LineChart data={progressData} margin={{ top: 5, right: 20, left: -20, bottom: 5 }}>
                                     <defs>
                                         <linearGradient id="lineGradient" x1="0" y1="0" x2="1" y2="0">
-                                            <stop offset="0%" stopColor="#6BCB77" />
-                                            <stop offset="100%" stopColor="#40916C" />
+                                            <stop offset="0%" stopColor={chartColors.completed} />
+                                            <stop offset="100%" stopColor={chartColors.completed} />
                                         </linearGradient>
                                     </defs>
-                                    <CartesianGrid strokeDasharray="3 3" stroke="#E8F5E9" vertical={false} />
+                                    <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} vertical={false} />
                                     <XAxis 
                                         dataKey="day" 
-                                        tick={{ fill: '#40916C', fontSize: 11 }}
+                                        tick={{ fill: chartColors.axis, fontSize: 11 }}
                                         tickLine={false}
                                         axisLine={false}
                                     />
                                     <YAxis 
                                         allowDecimals={false}
-                                        tick={{ fill: '#40916C', fontSize: 11 }}
+                                        tick={{ fill: chartColors.axis, fontSize: 11 }}
                                         tickLine={false}
                                         axisLine={false}
                                     />
                                     <Tooltip
                                         contentStyle={{
-                                            backgroundColor: '#fff',
-                                            border: 'none',
+                                            backgroundColor: chartColors.surface,
+                                            border: `1px solid ${chartColors.border}`,
+                                            color: chartColors.text,
                                             borderRadius: '10px',
                                             boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
                                             fontSize: '12px'
                                         }}
-                                        labelStyle={{ color: '#1B4332', fontWeight: 600 }}
+                                        labelStyle={{ color: chartColors.text, fontWeight: 600 }}
                                     />
                                     <Line
                                         type="monotone"
@@ -576,8 +570,8 @@ function WeeklyReport() {
                                         name="Total Completed"
                                         stroke="url(#lineGradient)"
                                         strokeWidth={3}
-                                        dot={{ fill: '#6BCB77', strokeWidth: 2, r: 4 }}
-                                        activeDot={{ r: 6, fill: '#6BCB77' }}
+                                        dot={{ fill: chartColors.completed, strokeWidth: 2, r: 4 }}
+                                        activeDot={{ r: 6, fill: chartColors.completed }}
                                         animationDuration={1500}
                                         animationBegin={200}
                                     />
@@ -592,7 +586,7 @@ function WeeklyReport() {
                     variants={chartVariants}
                     initial="hidden"
                     animate="visible"
-                    className="bg-white rounded-xl shadow-card p-5"
+                    className="bg-background-card rounded-xl shadow-card p-5"
                 >
                     <h3 className="text-sm font-semibold text-text-primary mb-4 flex items-center gap-2">
                         <div className="w-2 h-2 bg-primary-light rounded-full"></div>
@@ -601,7 +595,7 @@ function WeeklyReport() {
                     <div className="overflow-x-auto">
                         <table className="w-full">
                             <thead>
-                                <tr className="border-b border-gray-100">
+                                <tr className="border-b border-border-light">
                                     <th className="px-3 py-2 text-left text-xs font-semibold text-text-muted uppercase tracking-wide">Day</th>
                                     <th className="px-3 py-2 text-center text-xs font-semibold text-text-muted uppercase tracking-wide">Date</th>
                                     <th className="px-3 py-2 text-center text-xs font-semibold text-status-success uppercase tracking-wide">Completed</th>
@@ -619,7 +613,7 @@ function WeeklyReport() {
                                             initial={{ opacity: 0, x: -10 }}
                                             animate={{ opacity: 1, x: 0 }}
                                             transition={{ delay: index * 0.05 }}
-                                            className="border-b border-gray-50 hover:bg-gray-50/50"
+                                            className="border-b border-border-light hover:bg-background-muted/50"
                                         >
                                             <td className="px-3 py-3 text-sm font-medium text-text-primary">{day.fullDay}</td>
                                             <td className="px-3 py-3 text-sm text-text-muted text-center">{formatShortDate(day.date)}</td>
@@ -628,10 +622,10 @@ function WeeklyReport() {
                                             <td className="px-3 py-3 text-sm text-text-secondary text-center">{day.total || '-'}</td>
                                             <td className="px-3 py-3 text-center">
                                                 <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
-                                                    dayRate >= 70 ? 'bg-green-100 text-green-700' :
-                                                    dayRate >= 40 ? 'bg-yellow-100 text-yellow-700' :
-                                                    dayRate > 0 ? 'bg-red-100 text-red-700' :
-                                                    'bg-gray-100 text-gray-500'
+                                                    dayRate >= 70 ? 'bg-status-success/10 text-status-success' :
+                                                    dayRate >= 40 ? 'bg-status-warning/10 text-status-warning' :
+                                                    dayRate > 0 ? 'bg-status-error/10 text-status-error' :
+                                                    'bg-background-muted text-text-muted'
                                                 }`}>
                                                     {dayRate || 0}%
                                                 </span>

@@ -1,8 +1,10 @@
-import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { X, Calendar, Clock, Tag, Bell, Save } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { Calendar, Clock, Tag, Bell, Save } from 'lucide-react';
 import { useTasks } from '../../context/TaskContext';
 import { format } from 'date-fns';
+import { Dialog, DialogContent, DialogClose } from '../ui/Dialog';
+import Button from '../ui/Button';
+import Switch from '../ui/Switch';
 
 /**
  * TaskModal Component
@@ -14,10 +16,15 @@ import { format } from 'date-fns';
  * @param {function} onClose - Callback to close the modal
  * @param {object} task - Optional task object for edit mode
  */
-const TaskModal = ({ isOpen, onClose, task = null }) => {
+// Due dates are 'YYYY-MM-DD' (or legacy ISO strings); take the calendar date without timezone shifts
+const toDateInput = (value) =>
+    typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : format(new Date(value), 'yyyy-MM-dd');
+
+const TaskModal = ({ isOpen, onClose, task = null, defaultDate = null }) => {
     const { createTask, updateTask } = useTasks();
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [formErrors, setFormErrors] = useState({});
+    const titleRef = useRef(null);
     
     // Form state with default values
     const [formData, setFormData] = useState({
@@ -41,18 +48,18 @@ const TaskModal = ({ isOpen, onClose, task = null }) => {
                 setFormData({
                     title: task.title || '',
                     description: task.description || '',
-                    dueDate: format(new Date(task.dueDate), 'yyyy-MM-dd'),
+                    dueDate: toDateInput(task.dueDate),
                     time: task.time || '09:00',
                     priority: task.priority || 'medium',
                     category: task.category || 'general',
                     reminderEnabled: task.reminderEnabled ?? true
                 });
             } else {
-                // Reset to defaults for new task
+                // Reset to defaults for new task (optionally pre-filled date, e.g. from the calendar)
                 setFormData({
                     title: '',
                     description: '',
-                    dueDate: format(new Date(), 'yyyy-MM-dd'),
+                    dueDate: format(defaultDate || new Date(), 'yyyy-MM-dd'),
                     time: '09:00',
                     priority: 'medium',
                     category: 'general',
@@ -61,7 +68,7 @@ const TaskModal = ({ isOpen, onClose, task = null }) => {
             }
             setFormErrors({});
         }
-    }, [task, isOpen]);
+    }, [task, isOpen, defaultDate]);
 
     // Validate form fields before submission
     const validateForm = () => {
@@ -122,44 +129,22 @@ const TaskModal = ({ isOpen, onClose, task = null }) => {
         }
     };
 
-    // Don't render if modal is closed
-    if (!isOpen) return null;
+    const title = isEditMode ? 'Edit Task' : 'Create New Task';
 
     return (
-        <AnimatePresence>
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                {/* Backdrop Overlay */}
-                <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    onClick={onClose}
-                    className="absolute inset-0 bg-black/50"
-                />
-
-                {/* Modal Container */}
-                <motion.div
-                    initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                    className="relative w-full max-w-lg bg-background-card rounded-2xl shadow-hover overflow-hidden"
-                >
-                    {/* Modal Header */}
-                    <div className="flex items-center justify-between p-6 border-b border-primary-light/20">
-                        <h2 className="text-xl font-semibold text-text-primary">
-                            {isEditMode ? 'Edit Task' : 'Create New Task'}
-                        </h2>
-                        <button
-                            onClick={onClose}
-                            className="p-2 hover:bg-primary-light/30 rounded-lg transition-colors"
-                            aria-label="Close modal"
-                        >
-                            <X className="w-5 h-5 text-text-muted" />
-                        </button>
-                    </div>
-
+        <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+            <DialogContent
+                title={title}
+                description={isEditMode ? 'Update the details of this task.' : 'Add a task with a due date and optional reminder.'}
+                hideDescription
+                onOpenAutoFocus={(event) => {
+                    // Start typing in the title instead of landing on the close button
+                    event.preventDefault();
+                    titleRef.current?.focus();
+                }}
+            >
                     {/* Task Form */}
-                    <form onSubmit={handleSubmit} className="p-6 space-y-5">
+                    <form onSubmit={handleSubmit} className="space-y-5" noValidate>
                         {/* Title Input */}
                         <div>
                             <label htmlFor="title" className="label">
@@ -173,9 +158,13 @@ const TaskModal = ({ isOpen, onClose, task = null }) => {
                                 onChange={handleInputChange}
                                 placeholder="Enter task title"
                                 className={`input ${formErrors.title ? 'input-error' : ''}`}
+                                aria-invalid={!!formErrors.title}
+                                aria-describedby={formErrors.title ? 'title-error' : undefined}
+                                required
+                                ref={titleRef}
                             />
                             {formErrors.title && (
-                                <p className="text-priority-high text-sm mt-1">{formErrors.title}</p>
+                                <p id="title-error" role="alert" className="text-status-error text-sm mt-1">{formErrors.title}</p>
                             )}
                         </div>
 
@@ -200,7 +189,7 @@ const TaskModal = ({ isOpen, onClose, task = null }) => {
                             {/* Due Date */}
                             <div>
                                 <label htmlFor="dueDate" className="label">
-                                    <Calendar className="w-4 h-4 inline mr-1" />
+                                    <Calendar className="w-4 h-4 inline mr-1" aria-hidden="true" />
                                     Due Date *
                                 </label>
                                 <input
@@ -210,16 +199,19 @@ const TaskModal = ({ isOpen, onClose, task = null }) => {
                                     value={formData.dueDate}
                                     onChange={handleInputChange}
                                     className={`input ${formErrors.dueDate ? 'input-error' : ''}`}
+                                    aria-invalid={!!formErrors.dueDate}
+                                    aria-describedby={formErrors.dueDate ? 'dueDate-error' : undefined}
+                                    required
                                 />
                                 {formErrors.dueDate && (
-                                    <p className="text-priority-high text-sm mt-1">{formErrors.dueDate}</p>
+                                    <p id="dueDate-error" role="alert" className="text-status-error text-sm mt-1">{formErrors.dueDate}</p>
                                 )}
                             </div>
 
                             {/* Time */}
                             <div>
                                 <label htmlFor="time" className="label">
-                                    <Clock className="w-4 h-4 inline mr-1" />
+                                    <Clock className="w-4 h-4 inline mr-1" aria-hidden="true" />
                                     Time
                                 </label>
                                 <input
@@ -256,7 +248,7 @@ const TaskModal = ({ isOpen, onClose, task = null }) => {
                             {/* Category Input */}
                             <div>
                                 <label htmlFor="category" className="label">
-                                    <Tag className="w-4 h-4 inline mr-1" />
+                                    <Tag className="w-4 h-4 inline mr-1" aria-hidden="true" />
                                     Category
                                 </label>
                                 <input
@@ -272,52 +264,31 @@ const TaskModal = ({ isOpen, onClose, task = null }) => {
                         </div>
 
                         {/* Reminder Toggle */}
-                        <div className="flex items-center gap-3">
-                            <input
-                                type="checkbox"
-                                id="reminderEnabled"
-                                name="reminderEnabled"
-                                checked={formData.reminderEnabled}
-                                onChange={handleInputChange}
-                                className="checkbox-custom"
-                            />
-                            <label htmlFor="reminderEnabled" className="flex items-center gap-2 text-text-secondary">
-                                <Bell className="w-4 h-4" />
-                                Enable reminder
+                        <div className="flex items-center justify-between gap-3 rounded-lg bg-background-muted px-4 py-3">
+                            <label htmlFor="reminderEnabled" className="flex items-center gap-2 text-sm font-medium text-text-secondary">
+                                <Bell className="w-4 h-4" aria-hidden="true" />
+                                Remind me before it's due
                             </label>
+                            <Switch
+                                id="reminderEnabled"
+                                checked={formData.reminderEnabled}
+                                onCheckedChange={(checked) => setFormData(prev => ({ ...prev, reminderEnabled: checked }))}
+                            />
                         </div>
 
                         {/* Form Actions */}
                         <div className="flex gap-3 pt-4">
-                            <button
-                                type="button"
-                                onClick={onClose}
-                                className="btn-ghost flex-1"
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                type="submit"
-                                disabled={isSubmitting}
-                                className="btn-primary flex-1"
-                            >
-                                {isSubmitting ? (
-                                    <span className="flex items-center justify-center gap-2">
-                                        <div className="spinner" />
-                                        Saving...
-                                    </span>
-                                ) : (
-                                    <span className="flex items-center justify-center gap-2">
-                                        <Save className="w-5 h-5" />
-                                        {isEditMode ? 'Update Task' : 'Create Task'}
-                                    </span>
-                                )}
-                            </button>
+                            <DialogClose asChild>
+                                <Button variant="ghost" className="flex-1">Cancel</Button>
+                            </DialogClose>
+                            <Button type="submit" loading={isSubmitting} className="flex-1">
+                                {!isSubmitting && <Save className="w-5 h-5" aria-hidden="true" />}
+                                {isSubmitting ? 'Saving...' : isEditMode ? 'Update Task' : 'Create Task'}
+                            </Button>
                         </div>
                     </form>
-                </motion.div>
-            </div>
-        </AnimatePresence>
+            </DialogContent>
+        </Dialog>
     );
 };
 

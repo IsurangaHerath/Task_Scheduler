@@ -9,13 +9,13 @@ function WeeklyTracker() {
     return (
         <div className="space-y-6">
             {/* Tab Navigation */}
-            <div className="bg-white rounded-xl shadow-card p-2 inline-flex">
+            <div className="bg-background-card rounded-xl shadow-card p-2 inline-flex">
                 <button
                     onClick={() => setActiveTab('tracker')}
                     className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                         activeTab === 'tracker'
-                            ? 'bg-primary-dark text-white'
-                            : 'text-text-secondary hover:bg-gray-100'
+                            ? 'bg-primary-dark text-primary-foreground'
+                            : 'text-text-secondary hover:bg-background-muted'
                     }`}
                 >
                     <ListTodo className="w-4 h-4" />
@@ -25,8 +25,8 @@ function WeeklyTracker() {
                     onClick={() => setActiveTab('report')}
                     className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                         activeTab === 'report'
-                            ? 'bg-primary-dark text-white'
-                            : 'text-text-secondary hover:bg-gray-100'
+                            ? 'bg-primary-dark text-primary-foreground'
+                            : 'text-text-secondary hover:bg-background-muted'
                     }`}
                 >
                     <BarChart3 className="w-4 h-4" />

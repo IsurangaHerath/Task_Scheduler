@@ -3,6 +3,8 @@ import { motion } from 'framer-motion';
 import { format } from 'date-fns';
 import { Plus, Calendar } from 'lucide-react';
 import { useTasks } from '../context/TaskContext';
+import EmptyState from '../components/ui/EmptyState';
+import { TaskListSkeleton } from '../components/ui/Skeleton';
 import TaskCard from '../components/tasks/TaskCard';
 import TaskModal from '../components/tasks/TaskModal';
 
@@ -13,7 +15,7 @@ const UpcomingTasks = () => {
 
     useEffect(() => {
         fetchUpcomingTasks(14); // Get next 14 days
-    }, []);
+    }, [fetchUpcomingTasks]);
 
     // Group tasks by date
     const groupedTasks = upcomingTasks.reduce((groups, task) => {
@@ -77,25 +79,19 @@ const UpcomingTasks = () => {
 
             {/* Tasks list */}
             {loading ? (
-                <div className="flex items-center justify-center py-12">
-                    <div className="spinner spinner-lg" />
-                </div>
+                <TaskListSkeleton />
             ) : upcomingTasks.length === 0 ? (
-                <div className="card text-center py-12">
-                    <Calendar className="w-16 h-16 text-primary mx-auto mb-4" />
-                    <h3 className="text-lg font-semibold text-text-primary mb-2">
-                        No upcoming tasks
-                    </h3>
-                    <p className="text-text-secondary mb-4">
-                        You have no tasks scheduled for the next 14 days
-                    </p>
-                    <button
-                        onClick={() => setShowTaskModal(true)}
-                        className="btn-primary"
-                    >
-                        Schedule a task
-                    </button>
-                </div>
+                <EmptyState
+                    className="card"
+                    icon={Calendar}
+                    title="Nothing coming up"
+                    description="You have no tasks scheduled for the next 14 days."
+                    action={
+                        <button onClick={() => setShowTaskModal(true)} className="btn-primary">
+                            <Plus className="w-4 h-4" aria-hidden="true" /> Schedule a task
+                        </button>
+                    }
+                />
             ) : (
                 <div className="space-y-6">
                     {Object.entries(groupedTasks).map(([date, tasks]) => (

@@ -85,7 +85,7 @@ const ForgotPassword = () => {
                 </div>
 
                 <div className="text-center mb-8">
-                    <div className="inline-flex items-center justify-center w-16 h-16 bg-green-100 rounded-full mb-4">
+                    <div className="inline-flex items-center justify-center w-16 h-16 bg-status-success/10 rounded-full mb-4">
                         <CheckCircle className="w-8 h-8 text-status-success" />
                     </div>
                     <h1 className="text-2xl font-bold text-text-primary mb-2">Check your email</h1>
@@ -96,8 +96,8 @@ const ForgotPassword = () => {
                 </div>
 
                 {/* Security notice */}
-                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
-                    <p className="text-sm text-blue-800">
+                <div className="bg-status-info/10 border border-blue-200 rounded-lg p-4 mb-6">
+                    <p className="text-sm text-status-info">
                         <strong>Note:</strong> If you don't see the email, check your spam folder. 
                         The reset link will expire in 15 minutes.
                     </p>
