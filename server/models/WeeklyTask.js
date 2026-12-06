@@ -142,7 +142,6 @@ class WeeklyTask {
     
     const tasks = await this.findAll(userId);
     const totalTasks = tasks.length;
-    const totalPossible = totalTasks * 7;
     
     if (totalTasks === 0) {
       return {

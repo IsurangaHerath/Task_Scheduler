@@ -170,6 +170,29 @@ VITE_API_URL=http://localhost:5000/api
 VITE_APP_NAME=TaskFlow
 ```
 
+### Docker development (live reload)
+
+```bash
+docker compose -f docker-compose.dev.yml up -d
+```
+
+- App: http://localhost:5475 (Vite hot reload)
+- API: http://localhost:5405/api (nodemon auto-restart)
+- PostgreSQL: `localhost:5445` (`taskscheduler` / `taskpass`)
+
+## 🧪 Testing & Code Quality
+
+| Command | Where | What it does |
+|---|---|---|
+| `npm run lint` | `client/`, `server/` or repo root | ESLint |
+| `npm test` | `client/` | Vitest + React Testing Library |
+| `npm test` | `server/` | Jest + Supertest API tests against PostgreSQL |
+| `npm run format` | `client/`, `server/` | Prettier (optional, not enforced) |
+
+Server tests use the database in `TEST_DATABASE_URL`, defaulting to `taskscheduler_test` on the Docker dev Postgres (`localhost:5445`). The database is created automatically and **wiped on every run**, so never point it at real data.
+
+Running `npm install` at the repo root installs a pre-commit hook (husky + lint-staged) that lints staged files. GitHub Actions (`.github/workflows/ci.yml`) runs lint, tests, the client build and the Docker image build on every push and pull request.
+
 ## 📚 API Documentation
 
 ### Authentication Endpoints

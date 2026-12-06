@@ -291,7 +291,6 @@ const getActivityOverview = asyncHandler(async (req, res) => {
     const weekAgo = new Date(today);
     weekAgo.setDate(today.getDate() - 7);
     
-    const todayStr = today.toISOString().split('T')[0];
     const weekAgoStr = weekAgo.toISOString().split('T')[0];
     
     const results = await Promise.all([

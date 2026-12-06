@@ -1,5 +1,5 @@
 const User = require('../models/User');
-const { protect, generateToken } = require('../middleware/auth');
+const { generateToken } = require('../middleware/auth');
 const { asyncHandler } = require('../middleware/errorHandler');
 const { sendPasswordResetEmail } = require('../services/emailService');
 const sessionService = require('../services/sessionService');

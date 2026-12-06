@@ -49,12 +49,6 @@ const checkDueTasks = async () => {
         const currentHour = now.getHours();
         const currentMinute = now.getMinutes();
 
-        // Format current time as HH:MM
-        const currentTime = `${String(currentHour).padStart(2, '0')}:${String(currentMinute).padStart(2, '0')}`;
-
-        // Calculate reminder window (tasks due in the next 15 minutes by default)
-        const reminderWindowMinutes = 15;
-
         // Get all tasks needing reminders
         const allTasks = await Task.getTasksNeedingReminders();
 
@@ -234,7 +228,7 @@ const getPendingRemindersCount = () => {
 // Database: None
 // Output: None; clears activeJobs map
 const stopAllReminders = () => {
-    for (const [id, job] of activeJobs) {
+    for (const job of activeJobs.values()) {
         job.stop();
     }
     activeJobs.clear();

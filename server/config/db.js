@@ -159,11 +159,12 @@ const initializeDatabase = async () => {
     } catch (error) {
       await client.query('ROLLBACK');
       throw error;
+    } finally {
+      client.release();
     }
   } catch (error) {
     console.error('❌ Database initialization error:', error.message);
     throw error;
-  } finally {
   }
 };
 
