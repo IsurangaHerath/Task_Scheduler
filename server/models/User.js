@@ -87,11 +87,22 @@ class User {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(newPassword, salt);
     
-    await pool.query(
-      'UPDATE users SET password = $1, "updatedAt" = CURRENT_TIMESTAMP WHERE id = $2',
+    // Bumping tokenVersion invalidates every JWT issued before the password change
+    const result = await pool.query(
+      `UPDATE users SET password = $1, "tokenVersion" = "tokenVersion" + 1, "updatedAt" = CURRENT_TIMESTAMP
+       WHERE id = $2 RETURNING "tokenVersion"`,
       [hashedPassword, id]
     );
-    return true;
+    return result.rows[0]?.tokenVersion ?? 0;
+  }
+
+  // Revoke all existing JWTs for a user (e.g. admin force-logout). Returns the new version, or null if no user.
+  static async incrementTokenVersion(id) {
+    const result = await pool.query(
+      'UPDATE users SET "tokenVersion" = "tokenVersion" + 1 WHERE id = $1 RETURNING "tokenVersion"',
+      [id]
+    );
+    return result.rows.length ? result.rows[0].tokenVersion : null;
   }
 
   static async comparePassword(candidatePassword, hashedPassword) {

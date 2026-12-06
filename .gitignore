@@ -52,3 +52,6 @@ data/db/
 
 # Build outputs
 *.tsbuildinfo
+# Legacy SQLite database files
+*.db
+server/data/

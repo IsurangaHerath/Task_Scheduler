@@ -67,8 +67,8 @@ const initializeDatabase = async () => {
           priority TEXT DEFAULT 'medium' CHECK(priority IN ('low', 'medium', 'high')),
           status TEXT DEFAULT 'pending' CHECK(status IN ('pending', 'completed')),
           category TEXT DEFAULT 'general',
-          reminderEnabled INTEGER DEFAULT 1,
-          reminderSent INTEGER DEFAULT 0,
+          "reminderEnabled" INTEGER DEFAULT 1,
+          "reminderSent" INTEGER DEFAULT 0,
           "order" INTEGER DEFAULT 0,
           "completedAt" TEXT,
           "createdAt" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -130,6 +130,28 @@ const initializeDatabase = async () => {
       await client.query(`
         CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
         CREATE INDEX IF NOT EXISTS idx_users_status ON users(status);
+      `);
+
+      // Migration: older databases created the reminder columns unquoted, so
+      // PostgreSQL stored them lowercase. Rename them to the camelCase names the code uses.
+      await client.query(`
+        DO $$
+        BEGIN
+          IF EXISTS (SELECT 1 FROM information_schema.columns
+                     WHERE table_name = 'tasks' AND column_name = 'reminderenabled') THEN
+            ALTER TABLE tasks RENAME COLUMN reminderenabled TO "reminderEnabled";
+          END IF;
+          IF EXISTS (SELECT 1 FROM information_schema.columns
+                     WHERE table_name = 'tasks' AND column_name = 'remindersent') THEN
+            ALTER TABLE tasks RENAME COLUMN remindersent TO "reminderSent";
+          END IF;
+        END $$;
+      `);
+
+      // Migration: token version lets the server invalidate a user's existing JWTs
+      // (admin force-logout, password change).
+      await client.query(`
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS "tokenVersion" INTEGER NOT NULL DEFAULT 0
       `);
 
       await client.query('COMMIT');

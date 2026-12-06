@@ -248,8 +248,8 @@ const getActiveSessions = asyncHandler(async (req, res) => {
 // Endpoint: DELETE /api/admin/sessions/:userId
 // Purpose: Terminate a user's active session server-side
 // Input: URL param - userId
-// Database: No DB query; removes session from in-memory sessionService map
-// Output: 200 with { success, message }; 400 for self-logout; 404 if no active session found
+// Database: UPDATE users "tokenVersion" (revokes all JWTs); removes in-memory session entry
+// Output: 200 with { success, message }; 400 for self-logout; 404 if user not found
 const forceLogoutUser = asyncHandler(async (req, res) => {
   const userId = parseInt(req.params.userId);
   
@@ -260,14 +260,17 @@ const forceLogoutUser = asyncHandler(async (req, res) => {
     });
   }
   
-  const success = sessionService.forceLogoutUser(userId);
-  
-  if (!success) {
+  // Revoke all of the user's JWTs, then drop the in-memory session entry
+  const newVersion = await User.incrementTokenVersion(userId);
+
+  if (newVersion === null) {
     return res.status(404).json({
       success: false,
-      message: 'No active session found for this user'
+      message: 'User not found'
     });
   }
+
+  sessionService.forceLogoutUser(userId);
   
   res.json({
     success: true,

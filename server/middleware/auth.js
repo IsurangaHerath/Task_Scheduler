@@ -48,6 +48,14 @@ exports.protect = async (req, res, next) => {
                 });
             }
 
+            // Reject tokens issued before a force-logout or password change
+            if ((decoded.tv ?? 0) !== (user.tokenVersion ?? 0)) {
+                return res.status(401).json({
+                    success: false,
+                    message: 'Session has been revoked. Please log in again.'
+                });
+            }
+
             // Check if user account is active
             if (user.status === 'disabled') {
                 return res.status(403).json({
@@ -58,7 +66,7 @@ exports.protect = async (req, res, next) => {
 
             // Attach user to request object for downstream use
             req.user = user;
-            next();
+            return next();
         } catch (error) {
             console.error('Auth middleware error:', error.message);
 
@@ -139,9 +147,9 @@ exports.optionalAuth = async (req, res, next) => {
  * @param {string} userId - User ID to encode in token payload
  * @returns {string} Signed JWT token
  */
-exports.generateToken = (userId) => {
+exports.generateToken = (userId, tokenVersion = 0) => {
     return jwt.sign(
-        { id: userId }, 
+        { id: userId, tv: tokenVersion },
         process.env.JWT_SECRET, 
         {
             expiresIn: process.env.JWT_EXPIRE || DEFAULT_TOKEN_EXPIRY

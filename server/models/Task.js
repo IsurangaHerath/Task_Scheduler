@@ -5,7 +5,7 @@ class Task {
     const { userId, title, description, dueDate, time, priority, status, category, reminderEnabled, order } = taskData;
     
     const result = await pool.query(
-      `INSERT INTO tasks ("userId", title, description, "dueDate", time, priority, status, category, reminderEnabled, "order")
+      `INSERT INTO tasks ("userId", title, description, "dueDate", time, priority, status, category, "reminderEnabled", "order")
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
       [
         userId,
@@ -229,6 +229,22 @@ class Task {
     return result.rowCount > 0;
   }
 
+  // Update "order" for many tasks in one query; rows not owned by userId are ignored
+  static async reorderForUser(userId, taskOrders) {
+    const ids = taskOrders.map(t => parseInt(t.id, 10));
+    const orders = taskOrders.map(t => parseInt(t.order, 10) || 0);
+    if (ids.some(Number.isNaN)) return 0;
+
+    const result = await pool.query(
+      `UPDATE tasks AS t
+       SET "order" = v.ord, "updatedAt" = CURRENT_TIMESTAMP
+       FROM unnest($1::int[], $2::int[]) AS v(id, ord)
+       WHERE t.id = v.id AND t."userId" = $3`,
+      [ids, orders, userId]
+    );
+    return result.rowCount;
+  }
+
   static async getTasksNeedingReminders() {
     const now = new Date();
     const today = now.toISOString().split('T')[0];
@@ -237,8 +253,8 @@ class Task {
       `SELECT t.*, u.email as "userEmail", u.name as "userName"
        FROM tasks t
        JOIN users u ON t."userId" = u.id
-       WHERE t.reminderEnabled = 1 
-       AND t.reminderSent = 0 
+       WHERE t."reminderEnabled" = 1
+       AND t."reminderSent" = 0
        AND t.status = 'pending'
        AND DATE(t."dueDate") = DATE($1)`,
       [today]

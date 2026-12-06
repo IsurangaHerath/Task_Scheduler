@@ -55,7 +55,7 @@ const register = asyncHandler(async (req, res) => {
     });
 
     // Generate authentication token
-    const token = generateToken(newUser.id);
+    const token = generateToken(newUser.id, newUser.tokenVersion);
 
     res.status(201).json({
         success: true,
@@ -106,8 +106,16 @@ const login = asyncHandler(async (req, res) => {
         });
     }
 
+    // Block disabled accounts at login (protect also checks, but don't issue a token)
+    if (user.status === 'disabled') {
+        return res.status(403).json({
+            success: false,
+            message: 'Account is disabled. Contact administrator.'
+        });
+    }
+
     // Generate authentication token
-    const token = generateToken(user.id);
+    const token = generateToken(user.id, user.tokenVersion);
 
     // Track session for admin panel functionality
     const jwt = require('jsonwebtoken');
@@ -399,10 +407,10 @@ const changePassword = asyncHandler(async (req, res) => {
     }
 
     // Update password
-    await User.updatePassword(req.user.id, newPassword);
+    const tokenVersion = await User.updatePassword(req.user.id, newPassword);
 
-    // Generate new token after password change
-    const token = generateToken(req.user.id);
+    // Generate new token after password change (old tokens are now revoked)
+    const token = generateToken(req.user.id, tokenVersion);
 
     res.json({
         success: true,

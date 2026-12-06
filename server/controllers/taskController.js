@@ -347,9 +347,8 @@ const reorderTasks = asyncHandler(async (req, res) => {
         });
     }
 
-    for (const { id, order } of taskOrders) {
-        await Task.update(id, { order });
-    }
+    // Only reorder tasks owned by the current user
+    await Task.reorderForUser(req.user.id, taskOrders);
 
     res.json({
         success: true,
