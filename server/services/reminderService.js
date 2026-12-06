@@ -1,6 +1,5 @@
 const cron = require('node-cron');
 const Task = require('../models/Task');
-const User = require('../models/User');
 const { sendTaskReminder } = require('./emailService');
 
 /**
@@ -39,7 +38,7 @@ const initReminderService = () => {
 // Triggered by: initReminderService cron job (every minute), and reminderService.checkDueTasks export
 // Purpose: Find tasks due within each user's configured reminder window and send reminders
 // Input: None (uses current server time)
-// Database: Task.getTasksNeedingReminders (SELECT tasks with reminders enabled/unsent); User.findById per task
+// Database: Task.getTasksNeedingReminders (tasks joined with owner details); Task.markReminderSent claims each reminder
 // Output: None; triggers sendReminder for matching tasks and marks reminderSent
 const checkDueTasks = async () => {
     try {
@@ -53,10 +52,14 @@ const checkDueTasks = async () => {
         const allTasks = await Task.getTasksNeedingReminders();
 
         for (const task of allTasks) {
-            // Get user for this task
-            const user = await User.findById(task.userId);
-            
-            if (!user) continue;
+            // Owner details come from the same query (no per-task lookup)
+            if (task.userStatus === 'disabled') continue;
+            const user = {
+                id: task.userId,
+                email: task.userEmail,
+                name: task.userName,
+                settings: task.userSettings || {},
+            };
 
             // Parse task time
             const [taskHour, taskMinute] = task.time.split(':').map(Number);
@@ -97,17 +100,24 @@ const sendReminder = async (task, user) => {
             return;
         }
 
-        console.log(`🔔 Sending reminder for task "${task.title}" to ${user.email}`);
+        // Claim the reminder first; if another instance already claimed it, skip
+        const claimed = await Task.markReminderSent(task.id);
+        if (!claimed) return;
 
-        // Send email reminder if enabled
-        if (user.settings?.notifications?.email) {
-            await sendTaskReminder(user, task);
+        console.log(`🔔 Sending reminder for task ${task.id} to user ${user.id}`);
+
+        try {
+            // Send email reminder if enabled
+            if (user.settings?.notifications?.email) {
+                await sendTaskReminder(user, task);
+            }
+        } catch (sendError) {
+            // Release the claim so the next run retries
+            await Task.update(task.id, { reminderSent: false });
+            throw sendError;
         }
 
-        // Mark reminder as sent
-        await Task.update(task.id, { reminderSent: true });
-
-        console.log(`✅ Reminder sent for task "${task.title}"`);
+        console.log(`✅ Reminder sent for task ${task.id}`);
     } catch (error) {
         console.error(`❌ Error sending reminder for task ${task.id}:`, error.message);
     }

@@ -109,7 +109,7 @@ class WeeklyTask {
     const existing = result.rows[0];
     
     if (existing) {
-      const newCompleted = existing.completed ? 0 : 1;
+      const newCompleted = !existing.completed;
       const completedAt = newCompleted ? new Date().toISOString() : null;
       
       await pool.query(
@@ -126,7 +126,7 @@ class WeeklyTask {
     } else {
       await pool.query(
         `INSERT INTO weekly_task_completions ("weeklyTaskId", "dayOfWeek", "weekStartDate", completed, "completedAt")
-         VALUES ($1, $2, $3, 1, $4)`,
+         VALUES ($1, $2, $3, true, $4)`,
         [weeklyTaskId, dbDayIndex, startDate, new Date().toISOString()]
       );
       
@@ -154,8 +154,8 @@ class WeeklyTask {
     
     const result = await pool.query(
       `SELECT 
-         SUM(CASE WHEN completed = 1 THEN 1 ELSE 0 END) as completed,
-         SUM(CASE WHEN completed = 0 THEN 1 ELSE 0 END) as missed
+         COUNT(*) FILTER (WHERE completed) AS completed,
+         COUNT(*) FILTER (WHERE NOT completed) AS missed
        FROM weekly_task_completions 
        WHERE "weeklyTaskId" IN (SELECT id FROM weekly_tasks WHERE "userId" = $1)
        AND "weekStartDate" = $2`,

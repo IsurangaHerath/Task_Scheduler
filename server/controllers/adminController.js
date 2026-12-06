@@ -12,8 +12,8 @@ const sessionService = require('../services/sessionService');
 // Database: SELECTs users ordered by createdAt DESC with LIMIT/OFFSET; COUNT(*) for total
 // Output: 200 with { success, data: { users, pagination } }
 const getAllUsers = asyncHandler(async (req, res) => {
-  const page = parseInt(req.query.page) || 1;
-  const limit = parseInt(req.query.limit) || 20;
+  const page = Math.max(parseInt(req.query.page) || 1, 1);
+  const limit = Math.min(Math.max(parseInt(req.query.limit) || 20, 1), 100);
   const offset = (page - 1) * limit;
   
   const { rows: users } = await pool.query(
@@ -283,68 +283,61 @@ const forceLogoutUser = asyncHandler(async (req, res) => {
 // Endpoint: GET /api/admin/activity
 // Purpose: Return 7-day activity summary (tasks created/completed, new users) and daily breakdown
 // Input: Authorization Bearer token (admin)
-// Database: Parallel COUNT queries on tasks and users tables filtered by date ranges
+// Database: Single aggregate query over tasks and users for the last 7 days
 // Output: 200 with { success, data: { summary, dailyActivity } }; 500 on query failure
 const getActivityOverview = asyncHandler(async (req, res) => {
-  try {
-    const today = new Date();
-    const weekAgo = new Date(today);
-    weekAgo.setDate(today.getDate() - 7);
-    
-    const weekAgoStr = weekAgo.toISOString().split('T')[0];
-    
-    const results = await Promise.all([
-      pool.query(`SELECT COUNT(*) as count FROM tasks WHERE "createdAt"::date >= $1`, [weekAgoStr]),
-      pool.query(`SELECT COUNT(*) as count FROM tasks WHERE status = 'completed' AND "completedAt"::date >= $1`, [weekAgoStr])
-    ]);
-    
-    const tasksCreatedLastWeek = parseInt(results[0].rows[0].count) || 0;
-    const tasksCompletedLastWeek = parseInt(results[1].rows[0].count) || 0;
-    
-    const dailyActivity = [];
-    for (let i = 6; i >= 0; i--) {
-      const date = new Date(today);
-      date.setDate(today.getDate() - i);
-      const dateStr = date.toISOString().split('T')[0];
-      
-      const dayResults = await Promise.all([
-        pool.query('SELECT COUNT(*) as count FROM tasks WHERE "createdAt"::date = $1', [dateStr]),
-        pool.query('SELECT COUNT(*) as count FROM tasks WHERE status = \'completed\' AND "completedAt"::date = $1', [dateStr]),
-        pool.query('SELECT COUNT(*) as count FROM users WHERE "createdAt"::date = $1', [dateStr])
-      ]);
-      
-      dailyActivity.push({
-        date: dateStr,
-        tasksCreated: parseInt(dayResults[0].rows[0].count) || 0,
-        tasksCompleted: parseInt(dayResults[1].rows[0].count) || 0,
-        newUsers: parseInt(dayResults[2].rows[0].count) || 0
-      });
-    }
-    
-    const newUsersResult = await pool.query(
-      `SELECT COUNT(*) as count FROM users WHERE "createdAt"::date >= $1`,
-      [weekAgoStr]
-    );
-    const newUsersLastWeek = parseInt(newUsersResult.rows[0].count) || 0;
-    
-    res.json({
-      success: true,
-      data: {
-        summary: {
-          tasksCreatedLastWeek,
-          tasksCompletedLastWeek,
-          newUsersLastWeek
-        },
-        dailyActivity
-      }
-    });
-  } catch (error) {
-    console.error('Activity overview error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to fetch activity data'
-    });
-  }
+  const todayStr = new Date().toISOString().split('T')[0];
+
+  // One query: per-day counts for the last 7 days (UTC dates) plus the 7-day totals
+  const { rows } = await pool.query(
+    `WITH days AS (
+       SELECT generate_series($1::date - 6, $1::date, interval '1 day')::date AS day
+     ),
+     created AS (
+       SELECT ("createdAt" AT TIME ZONE 'UTC')::date AS day, COUNT(*) AS n
+       FROM tasks WHERE "createdAt" >= $1::date - 7 GROUP BY 1
+     ),
+     completed AS (
+       SELECT ("completedAt" AT TIME ZONE 'UTC')::date AS day, COUNT(*) AS n
+       FROM tasks WHERE status = 'completed' AND "completedAt" >= $1::date - 7 GROUP BY 1
+     ),
+     signups AS (
+       SELECT ("createdAt" AT TIME ZONE 'UTC')::date AS day, COUNT(*) AS n
+       FROM users WHERE "createdAt" >= $1::date - 7 GROUP BY 1
+     )
+     SELECT to_char(d.day, 'YYYY-MM-DD') AS date,
+            COALESCE(c.n, 0) AS "tasksCreated",
+            COALESCE(x.n, 0) AS "tasksCompleted",
+            COALESCE(s.n, 0) AS "newUsers",
+            (SELECT COALESCE(SUM(n), 0) FROM created)   AS "createdTotal",
+            (SELECT COALESCE(SUM(n), 0) FROM completed) AS "completedTotal",
+            (SELECT COALESCE(SUM(n), 0) FROM signups)   AS "signupsTotal"
+     FROM days d
+     LEFT JOIN created c   ON c.day = d.day
+     LEFT JOIN completed x ON x.day = d.day
+     LEFT JOIN signups s   ON s.day = d.day
+     ORDER BY d.day`,
+    [todayStr]
+  );
+
+  const dailyActivity = rows.map((r) => ({
+    date: r.date,
+    tasksCreated: parseInt(r.tasksCreated),
+    tasksCompleted: parseInt(r.tasksCompleted),
+    newUsers: parseInt(r.newUsers),
+  }));
+
+  res.json({
+    success: true,
+    data: {
+      summary: {
+        tasksCreatedLastWeek: parseInt(rows[0]?.createdTotal || 0),
+        tasksCompletedLastWeek: parseInt(rows[0]?.completedTotal || 0),
+        newUsersLastWeek: parseInt(rows[0]?.signupsTotal || 0),
+      },
+      dailyActivity,
+    },
+  });
 });
 
 module.exports = {

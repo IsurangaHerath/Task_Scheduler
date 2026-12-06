@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import toast from 'react-hot-toast';
+import { isValidPassword, PASSWORD_MESSAGE } from '../utils/password';
 
 const Settings = () => {
     const { user, updateProfile, changePassword, updateSettings, deleteAccount, loading } = useAuth();
@@ -67,6 +69,12 @@ const Settings = () => {
         e.preventDefault();
 
         if (passwordData.newPassword !== passwordData.confirmPassword) {
+            toast.error('New passwords do not match');
+            return;
+        }
+
+        if (!isValidPassword(passwordData.newPassword)) {
+            toast.error(PASSWORD_MESSAGE);
             return;
         }
 

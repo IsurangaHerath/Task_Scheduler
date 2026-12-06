@@ -270,7 +270,7 @@ const resetPassword = asyncHandler(async (req, res) => {
     // Find valid (unused and not expired) reset token
     const { rows: tokenResults } = await pool.query(
       `SELECT * FROM password_reset_tokens 
-       WHERE token = $1 AND used = 0 AND expires_at > NOW()`,
+       WHERE token = $1 AND NOT used AND expires_at > NOW()`,
       [hashedToken]
     );
     const resetTokenRecord = tokenResults[0];
@@ -295,7 +295,7 @@ const resetPassword = asyncHandler(async (req, res) => {
     await User.updatePassword(user.id, password);
 
     // Mark the reset token as used
-    await pool.query('UPDATE password_reset_tokens SET used = 1 WHERE id = $1', [resetTokenRecord.id]);
+    await pool.query('UPDATE password_reset_tokens SET used = true WHERE id = $1', [resetTokenRecord.id]);
 
     // Invalidate all other reset tokens for this user (security)
     await pool.query('DELETE FROM password_reset_tokens WHERE user_id = $1 AND id != $2', [user.id, resetTokenRecord.id]);

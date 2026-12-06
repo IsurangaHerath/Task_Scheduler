@@ -11,7 +11,7 @@ const { asyncHandler } = require('../middleware/errorHandler');
 const getTasks = asyncHandler(async (req, res) => {
     const { status, priority, category, search, limit = 100 } = req.query;
 
-    const filterOptions = { limit: parseInt(limit) };
+    const filterOptions = { limit: parseInt(limit), search: search || undefined };
     if (status && ['pending', 'completed'].includes(status)) {
         filterOptions.status = status;
     }
@@ -22,12 +22,7 @@ const getTasks = asyncHandler(async (req, res) => {
         filterOptions.category = category;
     }
 
-    let tasks = await Task.findAll(req.user.id, filterOptions);
-
-    if (search) {
-        const searchTerm = search.toLowerCase();
-        tasks = tasks.filter(task => task.title.toLowerCase().includes(searchTerm));
-    }
+    const tasks = await Task.findAll(req.user.id, filterOptions);
 
     res.json({
         success: true,
@@ -87,15 +82,7 @@ const getTodayTasks = asyncHandler(async (req, res) => {
 const getUpcomingTasks = asyncHandler(async (req, res) => {
     const { days = 7 } = req.query;
 
-    const tasks = await Task.getUpcomingTasks(req.user.id);
-    
-    let filteredTasks = tasks;
-    if (days) {
-        const today = new Date();
-        const endDate = new Date(today);
-        endDate.setDate(endDate.getDate() + parseInt(days));
-        filteredTasks = tasks.filter(task => new Date(task.dueDate) <= endDate);
-    }
+    const filteredTasks = await Task.getUpcomingTasks(req.user.id, parseInt(days));
 
     res.json({
         success: true,
@@ -131,42 +118,10 @@ const getCompletedTasks = asyncHandler(async (req, res) => {
 // Database: Multiple COUNT queries on tasks table (total, completed, pending, today, week, by priority)
 // Output: 200 with { success, data: { stats, weekData } }
 const getStats = asyncHandler(async (req, res) => {
-    const stats = await Task.getStats(req.user.id);
-
-    const today = new Date();
-    const weekData = [];
-
-    const completedTasks = await Task.getCompletedTasks(req.user.id, 1000);
-    const allTasks = await Task.findAll(req.user.id);
-
-    for (let i = 6; i >= 0; i--) {
-        const date = new Date(today);
-        date.setDate(date.getDate() - i);
-        const dateString = date.toISOString().split('T')[0];
-        
-        const dayStart = new Date(dateString);
-        dayStart.setHours(0, 0, 0, 0);
-        const dayEnd = new Date(dateString);
-        dayEnd.setHours(23, 59, 59, 999);
-
-        const completed = completedTasks.filter(task => {
-            if (!task.completedAt) return false;
-            const completedDate = new Date(task.completedAt).toISOString().split('T')[0];
-            return completedDate === dateString;
-        }).length;
-
-        const total = allTasks.filter(task => {
-            const dueDate = new Date(task.dueDate).toISOString().split('T')[0];
-            return dueDate === dateString;
-        }).length;
-
-        weekData.push({
-            date: dateString,
-            day: date.toLocaleDateString('en-US', { weekday: 'short' }),
-            completed,
-            total
-        });
-    }
+    const [stats, weekData] = await Promise.all([
+        Task.getStats(req.user.id),
+        Task.getLast7DaysActivity(req.user.id),
+    ]);
 
     res.json({
         success: true,
@@ -237,9 +192,7 @@ const getTasksByRange = asyncHandler(async (req, res) => {
 const createTask = asyncHandler(async (req, res) => {
     const { title, description, dueDate, time, priority, category, reminderEnabled } = req.body;
 
-    const allTasks = await Task.findAll(req.user.id);
-    const order = allTasks.length > 0 ? Math.max(...allTasks.map(t => t.order || 0)) + 1 : 0;
-
+    // "order" is assigned in SQL (after the user's last task)
     const newTask = await Task.create({
         userId: req.user.id,
         title,
@@ -248,8 +201,7 @@ const createTask = asyncHandler(async (req, res) => {
         time: time || '09:00',
         priority: priority || 'medium',
         category: category || 'general',
-        reminderEnabled: reminderEnabled !== undefined ? reminderEnabled : true,
-        order
+        reminderEnabled: reminderEnabled !== undefined ? reminderEnabled : true
     });
 
     res.status(201).json({
@@ -365,23 +317,9 @@ const reorderTasks = asyncHandler(async (req, res) => {
 // Output: 200 with { success, message, data: { modifiedCount } }; 400 if taskIds missing
 // NOTE: Unused backend function - no frontend flow triggers this endpoint
 const bulkUpdate = asyncHandler(async (req, res) => {
+    // taskIds / updates are validated in taskRoutes; only tasks owned by the user are changed
     const { taskIds, updates } = req.body;
-
-    if (!taskIds || !Array.isArray(taskIds) || taskIds.length === 0) {
-        return res.status(400).json({
-            success: false,
-            message: 'taskIds array is required'
-        });
-    }
-
-    let modifiedCount = 0;
-    for (const id of taskIds) {
-        const task = await Task.findById(id);
-        if (task && task.userId === req.user.id) {
-            await Task.update(id, updates);
-            modifiedCount++;
-        }
-    }
+    const modifiedCount = await Task.bulkUpdateForUser(req.user.id, taskIds.map(Number), updates);
 
     res.json({
         success: true,
@@ -424,23 +362,9 @@ const deleteTask = asyncHandler(async (req, res) => {
 // Output: 200 with { success, message, data: { deletedCount } }; 400 if taskIds missing
 // NOTE: Unused backend function - no frontend flow triggers this endpoint
 const bulkDelete = asyncHandler(async (req, res) => {
+    // taskIds is validated in taskRoutes; only tasks owned by the user are deleted
     const { taskIds } = req.body;
-
-    if (!taskIds || !Array.isArray(taskIds) || taskIds.length === 0) {
-        return res.status(400).json({
-            success: false,
-            message: 'taskIds array is required'
-        });
-    }
-
-    let deletedCount = 0;
-    for (const id of taskIds) {
-        const task = await Task.findById(id);
-        if (task && task.userId === req.user.id) {
-            await Task.delete(id);
-            deletedCount++;
-        }
-    }
+    const deletedCount = await Task.bulkDeleteForUser(req.user.id, taskIds.map(Number));
 
     res.json({
         success: true,

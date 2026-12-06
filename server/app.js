@@ -1,7 +1,10 @@
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
+const { rateLimit } = require('express-rate-limit');
 const path = require('path');
 const fs = require('fs');
+const { pool } = require('./config/db');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 
 const authRoutes = require('./routes/authRoutes');
@@ -9,10 +12,43 @@ const taskRoutes = require('./routes/taskRoutes');
 const weeklyRoutes = require('./routes/weeklyRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 
+// Rate limiter for sensitive auth endpoints (per client IP)
+const authLimiter = (max, message) =>
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: max,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: { success: false, message },
+  });
+
 // Build the Express app (middleware + routes) without starting a listener,
 // so it can be used by both server.js and the test suite.
-const createApp = () => {
+// options.rateLimit = false disables rate limiting (used by most tests).
+const createApp = ({ rateLimit: rateLimitEnabled = true } = {}) => {
   const app = express();
+
+  // Number of reverse proxies in front of the app (Render, Nginx, ...), so req.ip and
+  // rate limiting use the real client IP. Defaults to 1 in production, 0 otherwise.
+  const trustProxy = process.env.TRUST_PROXY ?? (process.env.NODE_ENV === 'production' ? '1' : '0');
+  app.set('trust proxy', parseInt(trustProxy, 10) || 0);
+
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          // helmet defaults + Google Fonts + blob: images (PDF/canvas export)
+          'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+          'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com'],
+          'img-src': ["'self'", 'data:', 'blob:'],
+          // The Docker image is often served over plain HTTP (localhost / LAN); don't force HTTPS
+          'upgrade-insecure-requests': null,
+        },
+      },
+      // The API is called cross-origin by the Netlify client
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    })
+  );
 
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true }));
@@ -37,15 +73,41 @@ const createApp = () => {
     allowedHeaders: ['Content-Type', 'Authorization']
   }));
 
+  if (rateLimitEnabled) {
+    const loginLimiter = authLimiter(20, 'Too many attempts. Please try again in 15 minutes.');
+    const resetLimiter = authLimiter(5, 'Too many password reset requests. Please try again in 15 minutes.');
+    app.use('/api/auth/login', loginLimiter);
+    app.use('/api/auth/register', loginLimiter);
+    app.use('/api/auth/forgot-password', resetLimiter);
+    app.use('/api/auth/reset-password', resetLimiter);
+  }
+
   app.use('/api/auth', authRoutes);
   app.use('/api/tasks', taskRoutes);
   app.use('/api/weekly', weeklyRoutes);
   app.use('/api/admin', adminRoutes);
 
-  app.get('/api/health', (req, res) => {
-    res.json({
-      success: true,
-      message: 'Server is running',
+  // Health check: also verifies the database is reachable (503 if not)
+  app.get('/api/health', async (req, res) => {
+    let database = 'up';
+    let timer;
+    try {
+      await Promise.race([
+        pool.query('SELECT 1'),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('timeout')), 3000);
+        }),
+      ]);
+    } catch {
+      database = 'down';
+    } finally {
+      clearTimeout(timer);
+    }
+
+    res.status(database === 'up' ? 200 : 503).json({
+      success: database === 'up',
+      message: database === 'up' ? 'Server is running' : 'Database unavailable',
+      database,
       timestamp: new Date().toISOString(),
       environment: process.env.NODE_ENV || 'development'
     });

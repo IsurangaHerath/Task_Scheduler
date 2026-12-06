@@ -31,28 +31,25 @@ const removeSession = (userId) => {
 // Triggered by: adminController.getActiveSessions (GET /api/admin/sessions, from AdminSessions.jsx)
 // Purpose: Return all unexpired active sessions joined with user details
 // Input: None
-// Database: SELECTs user info (id, name, email, role) from users for each active session
-// Output: Array of { userId, token, expiresAt, lastActive, user }
+// Database: One SELECT of user info (id, name, email, role) for all active sessions
+// Output: Array of { userId, expiresAt, lastActive, user } (token omitted)
 const getActiveSessions = async () => {
-    const sessions = [];
     const now = new Date();
+    const live = [...activeSessions.values()].filter((s) => new Date(s.expiresAt) > now);
+    if (live.length === 0) return [];
 
-    for (const [userId, session] of activeSessions) {
-        if (new Date(session.expiresAt) > now) {
-            const result = await pool.query(
-                'SELECT id, name, email, role FROM users WHERE id = $1',
-                [userId]
-            );
-            const user = result.rows[0] || null;
+    // Fetch all session owners in one query
+    const { rows } = await pool.query(
+        'SELECT id, name, email, role FROM users WHERE id = ANY($1::int[])',
+        [live.map((s) => s.userId)]
+    );
+    const usersById = new Map(rows.map((u) => [u.id, u]));
 
-            sessions.push({
-                ...session,
-                user
-            });
-        }
-    }
-
-    return sessions;
+    // Never expose users' JWTs to the admin UI
+    return live.map(({ token: _token, ...session }) => ({
+        ...session,
+        user: usersById.get(session.userId) || null
+    }));
 };
 
 // Function: forceLogoutUser

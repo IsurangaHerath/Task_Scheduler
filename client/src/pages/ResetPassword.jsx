@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Lock, Eye, EyeOff, CheckCircle, ArrowLeft, AlertCircle } from 'lucide-react';
 import authService from '../services/authService';
+import { isValidPassword, PASSWORD_MESSAGE } from '../utils/password';
 
 const ResetPassword = () => {
     const navigate = useNavigate();
@@ -31,10 +32,8 @@ const ResetPassword = () => {
         if (!password) {
             newErrors.password = 'Password is required';
         } else {
-            // Password requirements: min 8 chars, at least one number, at least one uppercase
-            const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
-            if (!passwordRegex.test(password)) {
-                newErrors.password = 'Password must be at least 8 characters with at least one uppercase letter and one number';
+            if (!isValidPassword(password)) {
+                newErrors.password = PASSWORD_MESSAGE;
             }
         }
 

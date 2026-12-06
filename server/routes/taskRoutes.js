@@ -1,6 +1,15 @@
 const express = require('express');
 const router = express.Router();
-const { body } = require('express-validator');
+const { body, param } = require('express-validator');
+
+// Numeric task id in the URL (rejects e.g. /api/tasks/abc with 400 instead of a DB error)
+const idParam = param('id').isInt({ min: 1 }).withMessage('Invalid task id').toInt();
+// Arrays of task ids for bulk endpoints
+const taskIdsRule = [
+    body('taskIds')
+        .isArray({ min: 1, max: 500 }).withMessage('taskIds must be an array of 1-500 ids'),
+    body('taskIds.*').isInt({ min: 1 }).withMessage('taskIds must contain numeric ids').toInt(),
+];
 const { protect } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
 const taskController = require('../controllers/taskController');
@@ -102,11 +111,11 @@ router.put(
     protect,
     [
         body('taskOrders')
-            .isArray().withMessage('taskOrders must be an array'),
+            .isArray({ min: 1, max: 500 }).withMessage('taskOrders must be an array of 1-500 items'),
         body('taskOrders.*.id')
-            .notEmpty().withMessage('Task ID is required'),
+            .isInt({ min: 1 }).withMessage('Task ID must be a number'),
         body('taskOrders.*.order')
-            .isNumeric().withMessage('Order must be a number')
+            .isInt({ min: 0 }).withMessage('Order must be a non-negative integer')
     ],
     validate,
     taskController.reorderTasks
@@ -121,10 +130,24 @@ router.put(
     '/bulk',
     protect,
     [
-        body('taskIds')
-            .isArray().withMessage('taskIds must be an array'),
+        ...taskIdsRule,
         body('updates')
-            .isObject().withMessage('updates must be an object')
+            .isObject().withMessage('updates must be an object'),
+        body('updates.status')
+            .optional()
+            .isIn(['pending', 'completed']).withMessage('Status must be pending or completed'),
+        body('updates.priority')
+            .optional()
+            .isIn(['low', 'medium', 'high']).withMessage('Priority must be low, medium, or high'),
+        body('updates.category')
+            .optional()
+            .isString().withMessage('Category must be text')
+            .bail()
+            .trim()
+            .isLength({ max: 30 }).withMessage('Category cannot exceed 30 characters'),
+        body('updates.dueDate')
+            .optional()
+            .isISO8601().withMessage('Please enter a valid date')
     ],
     validate,
     taskController.bulkUpdate
@@ -139,8 +162,7 @@ router.delete(
     '/bulk',
     protect,
     [
-        body('taskIds')
-            .isArray().withMessage('taskIds must be an array')
+        ...taskIdsRule
     ],
     validate,
     taskController.bulkDelete
@@ -151,7 +173,7 @@ router.delete(
  * @desc    Get single task by ID
  * @access  Private
  */
-router.get('/:id', protect, taskController.getTask);
+router.get('/:id', protect, [idParam], validate, taskController.getTask);
 
 /**
  * @route   PUT /api/tasks/:id
@@ -162,6 +184,7 @@ router.put(
     '/:id',
     protect,
     [
+        idParam,
         body('title')
             .optional()
             .trim()
@@ -199,13 +222,13 @@ router.put(
  * @desc    Toggle task completion status
  * @access  Private
  */
-router.patch('/:id/complete', protect, taskController.toggleComplete);
+router.patch('/:id/complete', protect, [idParam], validate, taskController.toggleComplete);
 
 /**
  * @route   DELETE /api/tasks/:id
  * @desc    Delete task
  * @access  Private
  */
-router.delete('/:id', protect, taskController.deleteTask);
+router.delete('/:id', protect, [idParam], validate, taskController.deleteTask);
 
 module.exports = router;

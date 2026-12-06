@@ -65,24 +65,39 @@ const errorHandler = (err, req, res, next) => {
         method: req.method
     });
 
-    // Handle invalid ObjectId (CastError) - typically from malformed IDs
-    if (err.name === 'CastError') {
-        const message = 'Invalid resource ID';
-        err = new ApiError(message, 400);
+    // Malformed JSON request body
+    if (err.type === 'entity.parse.failed') {
+        err = new ApiError('Malformed JSON in request body', 400);
     }
 
-    // Handle duplicate key errors - typically from unique constraints
-    if (err.code === 11000) {
-        const field = Object.keys(err.keyValue)[0];
-        const message = `${field.charAt(0).toUpperCase() + field.slice(1)} already exists`;
-        err = new ApiError(message, 400);
-    }
-
-    // Handle validation errors - typically from Mongoose validation
-    if (err.name === 'ValidationError') {
-        const validationMessages = Object.values(err.errors).map(val => val.message);
-        const message = validationMessages.join(', ');
-        err = new ApiError(message, 400);
+    // PostgreSQL errors (https://www.postgresql.org/docs/current/errcodes-appendix.html)
+    if (typeof err.code === 'string') {
+        switch (err.code) {
+            case '23505': { // unique_violation, e.g. Key (email)=(x) already exists
+                const field = /Key \(([^)]+)\)/.exec(err.detail || '')?.[1] || 'Value';
+                err = new ApiError(`${field.charAt(0).toUpperCase() + field.slice(1)} already exists`, 409);
+                break;
+            }
+            case '22P02': // invalid_text_representation, e.g. "abc" for an integer id
+                err = new ApiError('Invalid identifier or value format', 400);
+                break;
+            case '22007': // invalid_datetime_format
+            case '22008': // datetime_field_overflow
+                err = new ApiError('Invalid date or time value', 400);
+                break;
+            case '22001': // string_data_right_truncation
+                err = new ApiError('Value is too long', 400);
+                break;
+            case '23502': // not_null_violation
+            case '23514': // check_violation
+                err = new ApiError('Invalid or missing field value', 400);
+                break;
+            case '23503': // foreign_key_violation
+                err = new ApiError('Referenced resource does not exist', 400);
+                break;
+            default:
+                break;
+        }
     }
 
     // Handle JWT authentication errors
@@ -95,10 +110,12 @@ const errorHandler = (err, req, res, next) => {
         err = new ApiError('Token expired', 401);
     }
 
-    // Send standardized error response
-    res.status(err.statusCode || 500).json({
+    // Send standardized error response; never leak internal error text in production
+    const statusCode = err.statusCode || 500;
+    const hideMessage = statusCode >= 500 && process.env.NODE_ENV === 'production';
+    res.status(statusCode).json({
         success: false,
-        message: err.message || 'Internal Server Error',
+        message: hideMessage ? 'Internal Server Error' : (err.message || 'Internal Server Error'),
         // Include stack trace only in development mode
         ...(process.env.NODE_ENV === 'development' && { stack: err.stack })
     });

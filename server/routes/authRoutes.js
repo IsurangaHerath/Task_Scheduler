@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { body } = require('express-validator');
 const { protect } = require('../middleware/auth');
-const { validate } = require('../middleware/validate');
+const { validate, passwordRule } = require('../middleware/validate');
 const authController = require('../controllers/authController');
 
 /**
@@ -22,9 +22,7 @@ router.post(
             .notEmpty().withMessage('Email is required')
             .isEmail().withMessage('Please enter a valid email')
             .normalizeEmail(),
-        body('password')
-            .notEmpty().withMessage('Password is required')
-            .isLength({ min: 6 }).withMessage('Password must be at least 6 characters')
+        passwordRule('password')
     ],
     validate,
     authController.register
@@ -78,11 +76,7 @@ router.post(
     [
         body('token')
             .notEmpty().withMessage('Reset token is required'),
-        body('password')
-            .notEmpty().withMessage('Password is required')
-            .isLength({ min: 8 }).withMessage('Password must be at least 8 characters')
-            .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/)
-            .withMessage('Password must contain at least one uppercase letter and one number'),
+        passwordRule('password'),
         body('confirmPassword')
             .notEmpty().withMessage('Confirm password is required')
     ],
@@ -131,9 +125,7 @@ router.put(
     [
         body('currentPassword')
             .notEmpty().withMessage('Current password is required'),
-        body('newPassword')
-            .notEmpty().withMessage('New password is required')
-            .isLength({ min: 6 }).withMessage('Password must be at least 6 characters')
+        passwordRule('newPassword')
     ],
     validate,
     authController.changePassword

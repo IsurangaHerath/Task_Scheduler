@@ -2,7 +2,7 @@ const request = require('supertest');
 const { pool, initializeDatabase } = require('../config/db');
 const { createApp } = require('../app');
 
-const app = createApp();
+const app = createApp({ rateLimit: false });
 
 const resetDatabase = async () => {
   // Safety: this wipes every table, so refuse to run against a non-test database

@@ -180,6 +180,14 @@ docker compose -f docker-compose.dev.yml up -d
 - API: http://localhost:5405/api (nodemon auto-restart)
 - PostgreSQL: `localhost:5445` (`taskscheduler` / `taskpass`)
 
+## 🗄️ Database Migrations
+
+The schema is managed by numbered migration files in `server/migrations/`. They run automatically when the server starts. Each one runs once, inside a transaction, and is recorded in the `schema_migrations` table. A lock stops two instances from migrating at the same time.
+
+To change the schema, add a new file such as `003_add_tags.js` that exports `up(client)`. Never edit a migration that has already run in production.
+
+**Back up the production database before deploying a release that adds migrations.**
+
 ## 🧪 Testing & Code Quality
 
 | Command | Where | What it does |

@@ -1,5 +1,11 @@
 const nodemailer = require('nodemailer');
 
+// Escape user-provided text before inserting it into email HTML
+const escapeHtml = (value) =>
+    String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[ch]));
+
 /**
  * Email Service
  * Handles sending emails for reminders and notifications
@@ -81,7 +87,7 @@ const sendTaskReminder = async (user, task) => {
             <!-- Content -->
             <div style="padding: 30px;">
               <p style="color: #40916c; font-size: 16px; margin-bottom: 20px;">
-                Hi ${user.name},
+                Hi ${escapeHtml(user.name)},
               </p>
               <p style="color: #1b4332; font-size: 16px; margin-bottom: 20px;">
                 This is a friendly reminder about your upcoming task:
@@ -89,8 +95,8 @@ const sendTaskReminder = async (user, task) => {
               
               <!-- Task Card -->
               <div style="background-color: #f5fbf7; border-radius: 8px; padding: 20px; margin-bottom: 20px; border-left: 4px solid ${getPriorityColor(task.priority)};">
-                <h2 style="color: #1b4332; margin: 0 0 15px 0; font-size: 20px;">${task.title}</h2>
-                ${task.description ? `<p style="color: #40916c; margin: 0 0 15px 0;">${task.description}</p>` : ''}
+                <h2 style="color: #1b4332; margin: 0 0 15px 0; font-size: 20px;">${escapeHtml(task.title)}</h2>
+                ${task.description ? `<p style="color: #40916c; margin: 0 0 15px 0;">${escapeHtml(task.description)}</p>` : ''}
                 <div style="display: flex; flex-wrap: wrap; gap: 15px;">
                   <div style="display: flex; align-items: center;">
                     <span style="margin-right: 5px;">📅</span>
@@ -98,7 +104,7 @@ const sendTaskReminder = async (user, task) => {
                   </div>
                   <div style="display: flex; align-items: center;">
                     <span style="margin-right: 5px;">🕐</span>
-                    <span style="color: #1b4332;">${task.time}</span>
+                    <span style="color: #1b4332;">${escapeHtml(task.time)}</span>
                   </div>
                   <div style="display: flex; align-items: center;">
                     <span style="margin-right: 5px;">${getPriorityEmoji(task.priority)}</span>
@@ -174,7 +180,7 @@ const sendWelcomeEmail = async (user) => {
             <!-- Content -->
             <div style="padding: 30px;">
               <p style="color: #40916c; font-size: 16px; margin-bottom: 20px;">
-                Hi ${user.name},
+                Hi ${escapeHtml(user.name)},
               </p>
               <p style="color: #1b4332; font-size: 16px; margin-bottom: 20px;">
                 Welcome to Task Scheduler! We're excited to help you stay organized and productive.
@@ -298,7 +304,7 @@ const sendPasswordResetEmail = async (user, resetUrl) => {
             <!-- Content -->
             <div style="padding: 30px;">
               <p style="color: #40916c; font-size: 16px; margin-bottom: 20px;
-                <p>Hi ${user.name},</p>
+                <p>Hi ${escapeHtml(user.name)},</p>
               </p>
               <p style="color: #1b4332; font-size: 16px; margin-bottom: 20px;
                 <p>We received a request to reset your password. Click the button below to create a new password:</p>

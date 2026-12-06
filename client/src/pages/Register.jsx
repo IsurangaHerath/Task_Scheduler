@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Mail, Lock, Eye, EyeOff, User, UserPlus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { isValidPassword, PASSWORD_MESSAGE } from '../utils/password';
 
 /**
  * Register Page Component
@@ -30,7 +31,6 @@ const Register = () => {
     const EMAIL_REGEX = /\S+@\S+\.\S+/;
     
     // Password minimum length
-    const MIN_PASSWORD_LENGTH = 6;
     const MAX_NAME_LENGTH = 50;
 
     // Validate all form fields
@@ -54,8 +54,8 @@ const Register = () => {
         // Validate password
         if (!formData.password) {
             newErrors.password = 'Password is required';
-        } else if (formData.password.length < MIN_PASSWORD_LENGTH) {
-            newErrors.password = `Password must be at least ${MIN_PASSWORD_LENGTH} characters`;
+        } else if (!isValidPassword(formData.password)) {
+            newErrors.password = PASSWORD_MESSAGE;
         }
 
         // Validate password confirmation
