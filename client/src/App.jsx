@@ -20,6 +20,7 @@ import CompletedTasks from './pages/CompletedTasks';
 import Calendar from './pages/Calendar';
 import Settings from './pages/Settings';
 import WeeklyTracker from './pages/WeeklyTracker';
+import Board from './pages/Board';
 
 // Admin pages
 import AdminDashboard from './pages/AdminDashboard';
@@ -121,6 +122,7 @@ function App() {
                 <Route path="/upcoming" element={<UpcomingTasks />} />
                 <Route path="/completed" element={<CompletedTasks />} />
                 <Route path="/calendar" element={<Calendar />} />
+                <Route path="/board" element={<Board />} />
                 <Route path="/settings" element={<Settings />} />
                 <Route path="/weekly-tracker" element={<WeeklyTracker />} />
             </Route>

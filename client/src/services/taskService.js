@@ -175,4 +175,16 @@ const taskService = {
     bulkDelete,
 };
 
+// Tick / untick a checklist item
+taskService.toggleSubtask = async (taskId, subtaskId, done) => {
+    const response = await api.patch(`/tasks/${taskId}/subtasks/${subtaskId}`, { done });
+    return response.data;
+};
+
+// Tags used by the user, with counts
+taskService.getTags = async () => {
+    const response = await api.get('/tasks/tags');
+    return response.data;
+};
+
 export default taskService;

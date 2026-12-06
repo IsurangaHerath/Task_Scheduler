@@ -4,6 +4,19 @@ const { body, param } = require('express-validator');
 
 // Numeric task id in the URL (rejects e.g. /api/tasks/abc with 400 instead of a DB error)
 const idParam = param('id').isInt({ min: 1 }).withMessage('Invalid task id').toInt();
+// Tags, checklist items and repeat rules (create + update)
+const extraFieldRules = [
+    body('tags').optional().isArray({ max: 10 }).withMessage('tags must be an array of up to 10 labels'),
+    body('tags.*').optional().isString().withMessage('Each tag must be text').bail()
+        .trim().isLength({ min: 1, max: 30 }).withMessage('Tags must be 1-30 characters'),
+    body('subtasks').optional().isArray({ max: 50 }).withMessage('subtasks must be an array of up to 50 items'),
+    body('subtasks.*.title').optional().isString().withMessage('Subtask title must be text').bail()
+        .trim().isLength({ max: 200 }).withMessage('Subtask titles cannot exceed 200 characters'),
+    body('subtasks.*.done').optional().isBoolean().withMessage('Subtask done must be a boolean'),
+    body('subtasks.*.id').optional().isInt({ min: 1 }).withMessage('Subtask id must be a number').toInt(),
+    body('recurrence').optional({ values: 'null' }).isObject().withMessage('recurrence must be an object or null'),
+];
+
 // Arrays of task ids for bulk endpoints
 const taskIdsRule = [
     body('taskIds')
@@ -64,6 +77,13 @@ router.get('/calendar', protect, taskController.getCalendarTasks);
 router.get('/range', protect, taskController.getTasksByRange);
 
 /**
+ * @route   GET /api/tasks/tags
+ * @desc    List the user's tags with counts
+ * @access  Private
+ */
+router.get('/tags', protect, taskController.getTags);
+
+/**
  * @route   POST /api/tasks
  * @desc    Create new task
  * @access  Private
@@ -95,7 +115,8 @@ router.post(
             .isLength({ max: 30 }).withMessage('Category cannot exceed 30 characters'),
         body('reminderEnabled')
             .optional()
-            .isBoolean().withMessage('reminderEnabled must be a boolean')
+            .isBoolean().withMessage('reminderEnabled must be a boolean'),
+        ...extraFieldRules
     ],
     validate,
     taskController.createTask
@@ -115,7 +136,10 @@ router.put(
         body('taskOrders.*.id')
             .isInt({ min: 1 }).withMessage('Task ID must be a number'),
         body('taskOrders.*.order')
-            .isInt({ min: 0 }).withMessage('Order must be a non-negative integer')
+            .isInt({ min: 0 }).withMessage('Order must be a non-negative integer'),
+        body('taskOrders.*.priority')
+            .optional()
+            .isIn(['low', 'medium', 'high']).withMessage('Priority must be low, medium, or high')
     ],
     validate,
     taskController.reorderTasks
@@ -211,7 +235,8 @@ router.put(
             .isLength({ max: 30 }).withMessage('Category cannot exceed 30 characters'),
         body('reminderEnabled')
             .optional()
-            .isBoolean().withMessage('reminderEnabled must be a boolean')
+            .isBoolean().withMessage('reminderEnabled must be a boolean'),
+        ...extraFieldRules
     ],
     validate,
     taskController.updateTask
@@ -223,6 +248,23 @@ router.put(
  * @access  Private
  */
 router.patch('/:id/complete', protect, [idParam], validate, taskController.toggleComplete);
+
+/**
+ * @route   PATCH /api/tasks/:id/subtasks/:subtaskId
+ * @desc    Tick or untick a checklist item
+ * @access  Private
+ */
+router.patch(
+    '/:id/subtasks/:subtaskId',
+    protect,
+    [
+        idParam,
+        param('subtaskId').isInt({ min: 1 }).withMessage('Invalid subtask id').toInt(),
+        body('done').isBoolean().withMessage('done must be a boolean').toBoolean(),
+    ],
+    validate,
+    taskController.toggleSubtask
+);
 
 /**
  * @route   DELETE /api/tasks/:id

@@ -11,6 +11,7 @@ const authRoutes = require('./routes/authRoutes');
 const taskRoutes = require('./routes/taskRoutes');
 const weeklyRoutes = require('./routes/weeklyRoutes');
 const adminRoutes = require('./routes/adminRoutes');
+const focusRoutes = require('./routes/focusRoutes');
 
 // Rate limiter for sensitive auth endpoints (per client IP)
 const authLimiter = (max, message) =>
@@ -86,6 +87,7 @@ const createApp = ({ rateLimit: rateLimitEnabled = true } = {}) => {
   app.use('/api/tasks', taskRoutes);
   app.use('/api/weekly', weeklyRoutes);
   app.use('/api/admin', adminRoutes);
+  app.use('/api/focus', focusRoutes);
 
   // Health check: also verifies the database is reachable (503 if not)
   app.get('/api/health', async (req, res) => {

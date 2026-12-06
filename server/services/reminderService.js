@@ -1,6 +1,7 @@
 const cron = require('node-cron');
 const Task = require('../models/Task');
 const { sendTaskReminder } = require('./emailService');
+const { zonedDateTimeToUtc, safeTimeZone } = require('../utils/time');
 
 /**
  * Reminder Service
@@ -44,10 +45,6 @@ const checkDueTasks = async () => {
     try {
         const now = new Date();
 
-        // Get current time components
-        const currentHour = now.getHours();
-        const currentMinute = now.getMinutes();
-
         // Get all tasks needing reminders
         const allTasks = await Task.getTasksNeedingReminders();
 
@@ -61,13 +58,9 @@ const checkDueTasks = async () => {
                 settings: task.userSettings || {},
             };
 
-            // Parse task time
-            const [taskHour, taskMinute] = task.time.split(':').map(Number);
-
-            // Calculate minutes until task
-            const taskMinutes = taskHour * 60 + taskMinute;
-            const nowMinutes = currentHour * 60 + currentMinute;
-            const minutesUntilTask = taskMinutes - nowMinutes;
+            // When the task is due, as a real instant in the owner's time zone
+            const dueAt = zonedDateTimeToUtc(task.dueDate, task.time, safeTimeZone(task.userTimezone));
+            const minutesUntilTask = (dueAt.getTime() - now.getTime()) / 60000;
 
             // Get user's reminder preference (default 15 minutes)
             const reminderTime = user.settings?.reminderTime || 15;

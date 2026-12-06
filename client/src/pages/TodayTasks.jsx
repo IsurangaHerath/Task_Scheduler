@@ -7,6 +7,7 @@ import { TaskListSkeleton } from '../components/ui/Skeleton';
 import TaskCard from '../components/tasks/TaskCard';
 import TaskModal from '../components/tasks/TaskModal';
 import TaskFilters from '../components/tasks/TaskFilters';
+import QuickAdd from '../components/tasks/QuickAdd';
 
 const TodayTasks = () => {
     const { todayTasks, loading, fetchTodayTasks } = useTasks();
@@ -79,6 +80,8 @@ const TodayTasks = () => {
                     setFilterPriority={setFilterPriority}
                 />
             )}
+
+            <QuickAdd />
 
             {/* Tasks list */}
             {loading ? (

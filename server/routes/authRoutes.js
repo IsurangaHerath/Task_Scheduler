@@ -3,6 +3,12 @@ const router = express.Router();
 const { body } = require('express-validator');
 const { protect } = require('../middleware/auth');
 const { validate, passwordRule } = require('../middleware/validate');
+const { isValidTimeZone } = require('../utils/time');
+
+// Optional IANA time zone, e.g. 'Asia/Colombo'
+const timezoneRule = body('timezone')
+    .optional({ values: 'falsy' })
+    .custom(isValidTimeZone).withMessage('Unknown time zone');
 const authController = require('../controllers/authController');
 
 /**
@@ -22,7 +28,8 @@ router.post(
             .notEmpty().withMessage('Email is required')
             .isEmail().withMessage('Please enter a valid email')
             .normalizeEmail(),
-        passwordRule('password')
+        passwordRule('password'),
+        timezoneRule
     ],
     validate,
     authController.register
@@ -108,7 +115,8 @@ router.put(
             .optional()
             .trim()
             .isEmail().withMessage('Please enter a valid email')
-            .normalizeEmail()
+            .normalizeEmail(),
+        timezoneRule
     ],
     validate,
     authController.updateProfile

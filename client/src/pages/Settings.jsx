@@ -10,12 +10,16 @@ import {
     Trash2,
     Save,
     Eye,
-    EyeOff
+    EyeOff,
+    Globe
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import toast from 'react-hot-toast';
 import Switch from '../components/ui/Switch';
+import { detectTimeZone, listTimeZones } from '../utils/dates';
+
+const timeZones = listTimeZones();
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '../components/ui/Tabs';
 import { isValidPassword, PASSWORD_MESSAGE } from '../utils/password';
 
@@ -26,7 +30,8 @@ const Settings = () => {
     // Profile form state
     const [profileData, setProfileData] = useState({
         name: user?.name || '',
-        email: user?.email || ''
+        email: user?.email || '',
+        timezone: user?.timezone || detectTimeZone()
     });
 
     // Password form state
@@ -168,6 +173,28 @@ const Settings = () => {
                                 onChange={(e) => setProfileData({ ...profileData, email: e.target.value })}
                                 className="input"
                             />
+                        </div>
+
+                        <div>
+                            <label htmlFor="timezone" className="label flex items-center gap-2">
+                                <Globe className="w-4 h-4" aria-hidden="true" />
+                                Time zone
+                            </label>
+                            <select
+                                id="timezone"
+                                value={profileData.timezone}
+                                onChange={(e) => setProfileData({ ...profileData, timezone: e.target.value })}
+                                className="input"
+                                aria-describedby="timezone-help"
+                            >
+                                {/* Some browsers omit "UTC" from the list; always include the saved zone */}
+                                {[...new Set([profileData.timezone, ...timeZones])].map((tz) => (
+                                    <option key={tz} value={tz}>{tz.replace(/_/g, ' ')}</option>
+                                ))}
+                            </select>
+                            <p id="timezone-help" className="mt-1 text-xs text-text-muted">
+                                Used for "today" and reminder times. Detected: {detectTimeZone()}
+                            </p>
                         </div>
 
                         <button

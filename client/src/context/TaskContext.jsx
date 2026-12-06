@@ -1,6 +1,8 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import toast from 'react-hot-toast';
+import { format } from 'date-fns';
 import taskService from '../services/taskService';
+import { parseDateOnly } from '../utils/dates';
 import { useAuth } from './AuthContext';
 
 const TaskContext = createContext(null);
@@ -119,7 +121,7 @@ export const TaskProvider = ({ children }) => {
                 setTasks((prev) => [...prev, newTask]);
 
                 // Update relevant lists
-                if (isToday(new Date(newTask.dueDate))) {
+                if (isToday(parseDateOnly(newTask.dueDate))) {
                     setTodayTasks((prev) => [...prev, newTask]);
                 }
 
@@ -150,7 +152,12 @@ export const TaskProvider = ({ children }) => {
                 setUpcomingTasks((prev) => prev.map((t) => (t._id === id ? updatedTask : t)));
                 setCompletedTasks((prev) => prev.map((t) => (t._id === id ? updatedTask : t)));
 
-                toast.success('Task updated successfully');
+                if (response.data.nextTask) {
+                    toast.success(`Next one scheduled for ${format(parseDateOnly(response.data.nextTask.dueDate), 'EEE, MMM d')}`);
+                    refreshAll();
+                } else {
+                    toast.success('Task updated successfully');
+                }
                 return { success: true, task: updatedTask };
             }
         } catch (err) {
@@ -203,7 +210,13 @@ export const TaskProvider = ({ children }) => {
                 // Move between completed/pending lists
                 if (updatedTask.status === 'completed') {
                     setCompletedTasks((prev) => [updatedTask, ...prev]);
-                    toast.success('Task completed! 🎉');
+                    const next = response.data.nextTask;
+                    if (next) {
+                        toast.success(`Done! Next one scheduled for ${format(parseDateOnly(next.dueDate), 'EEE, MMM d')} 🔁`);
+                        refreshAll();
+                    } else {
+                        toast.success('Task completed! 🎉');
+                    }
                 } else {
                     setCompletedTasks((prev) => prev.filter((t) => t._id !== id));
                     toast.success('Task marked as pending');
@@ -220,11 +233,23 @@ export const TaskProvider = ({ children }) => {
 
     // Reorder tasks
     const reorderTasks = async (taskOrders) => {
+        // Optimistically apply new order/priority so the board doesn't jump
+        const changes = new Map(taskOrders.map((o) => [o.id, o]));
+        const apply = (list) =>
+            list.map((t) => {
+                const c = changes.get(t._id);
+                return c ? { ...t, order: c.order, ...(c.priority ? { priority: c.priority } : {}) } : t;
+            });
+        const previous = tasks;
+        setTasks(apply);
+        setTodayTasks(apply);
+        setUpcomingTasks(apply);
         try {
             const response = await taskService.reorderTasks(taskOrders);
             return { success: response.success };
         } catch (err) {
             const message = 'Failed to reorder tasks';
+            setTasks(previous);
             toast.error(message);
             return { success: false, error: message };
         }
@@ -328,6 +353,32 @@ export const TaskProvider = ({ children }) => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isAuthenticated]);
 
+    // Tick / untick a checklist item (optimistic)
+    const toggleSubtask = async (taskId, subtaskId, done) => {
+        const apply = (list) =>
+            list.map((t) =>
+                t._id === taskId
+                    ? { ...t, subtasks: t.subtasks.map((s) => (s.id === subtaskId ? { ...s, done } : s)) }
+                    : t
+            );
+        const lists = [setTasks, setTodayTasks, setUpcomingTasks, setCompletedTasks];
+        lists.forEach((set) => set(apply));
+        try {
+            await taskService.toggleSubtask(taskId, subtaskId, done);
+            return { success: true };
+        } catch (err) {
+            const revert = (list) =>
+                list.map((t) =>
+                    t._id === taskId
+                        ? { ...t, subtasks: t.subtasks.map((s) => (s.id === subtaskId ? { ...s, done: !done } : s)) }
+                        : t
+                );
+            lists.forEach((set) => set(revert));
+            toast.error(err.response?.data?.message || 'Failed to update checklist');
+            return { success: false };
+        }
+    };
+
     const value = {
         tasks,
         todayTasks,
@@ -348,6 +399,7 @@ export const TaskProvider = ({ children }) => {
         deleteTask,
         toggleComplete,
         reorderTasks,
+        toggleSubtask,
         bulkUpdate,
         bulkDelete,
         getCalendarTasks,

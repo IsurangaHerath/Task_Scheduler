@@ -1,5 +1,19 @@
 const Task = require('../models/Task');
 const { asyncHandler } = require('../middleware/errorHandler');
+const { normalizeRecurrence, RecurrenceError } = require('../utils/recurrence');
+
+// Validate a recurrence rule from the request; responds 400 and returns undefined on error
+const parseRecurrence = (res, input, dueDate) => {
+    try {
+        return { value: normalizeRecurrence(input, dueDate) };
+    } catch (error) {
+        if (error instanceof RecurrenceError) {
+            res.status(400).json({ success: false, message: error.message });
+            return undefined;
+        }
+        throw error;
+    }
+};
 
 // Function: getTasks
 // Triggered by: TaskContext.fetchTasks (refreshAll on Dashboard/auth) -> taskService.getTasks
@@ -9,9 +23,9 @@ const { asyncHandler } = require('../middleware/errorHandler');
 // Database: SELECTs tasks from tasks table filtered by userId and optional filters; search filtered in memory
 // Output: 200 with { success, count, data: { tasks } }
 const getTasks = asyncHandler(async (req, res) => {
-    const { status, priority, category, search, limit = 100 } = req.query;
+    const { status, priority, category, search, tag, limit = 100 } = req.query;
 
-    const filterOptions = { limit: parseInt(limit), search: search || undefined };
+    const filterOptions = { limit: parseInt(limit), search: search || undefined, tag: tag || undefined };
     if (status && ['pending', 'completed'].includes(status)) {
         filterOptions.status = status;
     }
@@ -63,7 +77,7 @@ const getTask = asyncHandler(async (req, res) => {
 // Database: SELECTs tasks from tasks table where dueDate = today
 // Output: 200 with { success, count, data: { tasks } }
 const getTodayTasks = asyncHandler(async (req, res) => {
-    const tasks = await Task.getTodayTasks(req.user.id);
+    const tasks = await Task.getTodayTasks(req.user.id, req.user.timezone);
 
     res.json({
         success: true,
@@ -82,7 +96,7 @@ const getTodayTasks = asyncHandler(async (req, res) => {
 const getUpcomingTasks = asyncHandler(async (req, res) => {
     const { days = 7 } = req.query;
 
-    const filteredTasks = await Task.getUpcomingTasks(req.user.id, parseInt(days));
+    const filteredTasks = await Task.getUpcomingTasks(req.user.id, parseInt(days), req.user.timezone);
 
     res.json({
         success: true,
@@ -119,8 +133,8 @@ const getCompletedTasks = asyncHandler(async (req, res) => {
 // Output: 200 with { success, data: { stats, weekData } }
 const getStats = asyncHandler(async (req, res) => {
     const [stats, weekData] = await Promise.all([
-        Task.getStats(req.user.id),
-        Task.getLast7DaysActivity(req.user.id),
+        Task.getStats(req.user.id, req.user.timezone),
+        Task.getLast7DaysActivity(req.user.id, req.user.timezone),
     ]);
 
     res.json({
@@ -190,7 +204,10 @@ const getTasksByRange = asyncHandler(async (req, res) => {
 // Database: SELECTs existing tasks to compute order; INSERTs new row into tasks table
 // Output: 201 with { success, message, data: { task } }
 const createTask = asyncHandler(async (req, res) => {
-    const { title, description, dueDate, time, priority, category, reminderEnabled } = req.body;
+    const { title, description, dueDate, time, priority, category, reminderEnabled, tags, subtasks } = req.body;
+
+    const recurrence = parseRecurrence(res, req.body.recurrence, dueDate);
+    if (!recurrence) return;
 
     // "order" is assigned in SQL (after the user's last task)
     const newTask = await Task.create({
@@ -201,7 +218,10 @@ const createTask = asyncHandler(async (req, res) => {
         time: time || '09:00',
         priority: priority || 'medium',
         category: category || 'general',
-        reminderEnabled: reminderEnabled !== undefined ? reminderEnabled : true
+        reminderEnabled: reminderEnabled !== undefined ? reminderEnabled : true,
+        tags,
+        subtasks,
+        recurrence: recurrence.value
     });
 
     res.status(201).json({
@@ -219,7 +239,7 @@ const createTask = asyncHandler(async (req, res) => {
 // Database: SELECTs task to verify ownership; UPDATEs tasks row
 // Output: 200 with { success, message, data: { task } }; 404 if not found or not owned by user
 const updateTask = asyncHandler(async (req, res) => {
-    const { title, description, dueDate, time, priority, status, category, reminderEnabled } = req.body;
+    const { title, description, dueDate, time, priority, status, category, reminderEnabled, tags, subtasks } = req.body;
 
     let task = await Task.findById(req.params.id);
 
@@ -245,13 +265,32 @@ const updateTask = asyncHandler(async (req, res) => {
         updateData.reminderEnabled = reminderEnabled;
         if (reminderEnabled) updateData.reminderSent = false;
     }
+    // A changed date or time means the reminder should fire again
+    if ((dueDate !== undefined || time !== undefined) && updateData.reminderSent === undefined) {
+        updateData.reminderSent = false;
+    }
+    if (tags !== undefined) updateData.tags = tags;
+    if (subtasks !== undefined) updateData.subtasks = subtasks;
+    if (req.body.recurrence !== undefined) {
+        const recurrence = parseRecurrence(res, req.body.recurrence, dueDate ?? task.dueDate);
+        if (!recurrence) return;
+        updateData.recurrence = recurrence.value;
+    }
 
+    const wasCompleted = task.status === 'completed';
     task = await Task.update(req.params.id, updateData);
+
+    // Completing a recurring task schedules its next occurrence
+    let nextTask = null;
+    if (!wasCompleted && task.status === 'completed') {
+        nextTask = await Task.spawnNextOccurrence(task.id);
+        if (nextTask) task = await Task.findById(task.id);
+    }
 
     res.json({
         success: true,
         message: 'Task updated successfully',
-        data: { task }
+        data: { task, nextTask }
     });
 });
 
@@ -272,12 +311,14 @@ const toggleComplete = asyncHandler(async (req, res) => {
         });
     }
 
-    const updatedTask = await Task.toggleComplete(req.params.id);
+    const { task: updatedTask, nextTask } = await Task.toggleComplete(req.params.id);
 
     res.json({
         success: true,
-        message: `Task marked as ${updatedTask.status}`,
-        data: { task: updatedTask }
+        message: nextTask
+            ? `Task completed. Next one scheduled for ${nextTask.dueDate}`
+            : `Task marked as ${updatedTask.status}`,
+        data: { task: updatedTask, nextTask }
     });
 });
 
@@ -373,7 +414,26 @@ const bulkDelete = asyncHandler(async (req, res) => {
     });
 });
 
+// Endpoint: GET /api/tasks/tags
+// Purpose: List the user's tags with usage counts (for filters and suggestions)
+const getTags = asyncHandler(async (req, res) => {
+    const tags = await Task.getTags(req.user.id);
+    res.json({ success: true, data: { tags } });
+});
+
+// Endpoint: PATCH /api/tasks/:id/subtasks/:subtaskId
+// Purpose: Tick or untick one checklist item (from the task card)
+const toggleSubtask = asyncHandler(async (req, res) => {
+    const task = await Task.setSubtaskDone(req.user.id, req.params.id, req.params.subtaskId, req.body.done);
+    if (!task) {
+        return res.status(404).json({ success: false, message: 'Subtask not found' });
+    }
+    res.json({ success: true, data: { task } });
+});
+
 module.exports = {
+    getTags,
+    toggleSubtask,
     getTasks,
     getTask,
     createTask,

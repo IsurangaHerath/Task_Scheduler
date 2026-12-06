@@ -11,7 +11,7 @@ const resetDatabase = async () => {
     throw new Error(`Refusing to reset database "${dbName}": name must contain "test"`);
   }
   await initializeDatabase();
-  await pool.query('TRUNCATE users, tasks, weekly_tasks, weekly_task_completions, password_reset_tokens RESTART IDENTITY CASCADE');
+  await pool.query('TRUNCATE users, tasks, subtasks, focus_sessions, weekly_tasks, weekly_task_completions, password_reset_tokens RESTART IDENTITY CASCADE');
 };
 
 let counter = 0;

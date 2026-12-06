@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import { useTasks } from '../context/TaskContext';
 import StatsCard from '../components/dashboard/StatsCard';
+import QuickAdd from '../components/tasks/QuickAdd';
+import FocusSummary from '../components/focus/FocusSummary';
 import ProgressBar from '../components/dashboard/ProgressBar';
 import ProductivityChart from '../components/dashboard/ProductivityChart';
 import TaskCard from '../components/tasks/TaskCard';
@@ -76,6 +78,11 @@ const Dashboard = () => {
                 </button>
             </motion.div>
 
+            {/* Natural-language quick add */}
+            <motion.div variants={itemVariants}>
+                <QuickAdd />
+            </motion.div>
+
             {/* Stats cards */}
             <motion.div variants={itemVariants} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <StatsCard
@@ -108,7 +115,8 @@ const Dashboard = () => {
 
             {/* Progress and Chart section */}
             <motion.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Today's Progress */}
+                {/* Today's Progress + Focus */}
+                <div className="flex flex-col gap-6">
                 <div className="card">
                     <h3 className="text-lg font-semibold text-text-primary mb-4">Today's Progress</h3>
                     <ProgressBar
@@ -123,6 +131,8 @@ const Dashboard = () => {
                             {stats?.stats?.today?.pending || 0} remaining
                         </span>
                     </div>
+                </div>
+                <FocusSummary />
                 </div>
 
                 {/* Weekly Chart */}

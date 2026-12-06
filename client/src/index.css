@@ -42,6 +42,16 @@
     /* Chart series (validated categorical pair, light surface) */
     --chart-1: 37 125 224;  /* tasks due */
     --chart-2: 0 138 23;    /* tasks completed */
+
+    /* Tag dots: reference categorical palette (light steps) */
+    --tag-1: 37 125 224;   /* blue */
+    --tag-2: 244 114 48;   /* orange */
+    --tag-3: 0 184 148;    /* aqua */
+    --tag-4: 242 166 0;    /* yellow */
+    --tag-5: 238 127 172;  /* magenta */
+    --tag-6: 0 138 23;     /* green */
+    --tag-7: 106 76 226;   /* violet */
+    --tag-8: 236 70 71;    /* red */
   }
 
   html.dark {
@@ -78,6 +88,16 @@
     /* Chart series (same hues stepped for the dark surface) */
     --chart-1: 51 140 237;
     --chart-2: 10 172 35;
+
+    /* Tag dots: same hues stepped for the dark surface */
+    --tag-1: 51 140 237;
+    --tag-2: 231 102 36;
+    --tag-3: 0 168 136;
+    --tag-4: 210 142 5;
+    --tag-5: 226 77 139;
+    --tag-6: 10 172 35;
+    --tag-7: 152 135 239;
+    --tag-8: 235 98 99;
   }
 
   html {

@@ -5,6 +5,9 @@ import { format } from 'date-fns';
 import { Dialog, DialogContent, DialogClose } from '../ui/Dialog';
 import Button from '../ui/Button';
 import Switch from '../ui/Switch';
+import TagInput from './TagInput';
+import SubtaskEditor from './SubtaskEditor';
+import RecurrencePicker from './RecurrencePicker';
 
 /**
  * TaskModal Component
@@ -15,12 +18,14 @@ import Switch from '../ui/Switch';
  * @param {boolean} isOpen - Controls modal visibility
  * @param {function} onClose - Callback to close the modal
  * @param {object} task - Optional task object for edit mode
+ * @param {Date} defaultDate - Optional due date for a new task
+ * @param {object} defaults - Optional prefill for a new task (title, time, priority, tags, recurrence)
  */
 // Due dates are 'YYYY-MM-DD' (or legacy ISO strings); take the calendar date without timezone shifts
 const toDateInput = (value) =>
     typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : format(new Date(value), 'yyyy-MM-dd');
 
-const TaskModal = ({ isOpen, onClose, task = null, defaultDate = null }) => {
+const TaskModal = ({ isOpen, onClose, task = null, defaultDate = null, defaults = null }) => {
     const { createTask, updateTask } = useTasks();
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [formErrors, setFormErrors] = useState({});
@@ -34,7 +39,10 @@ const TaskModal = ({ isOpen, onClose, task = null, defaultDate = null }) => {
         time: '09:00',
         priority: 'medium',
         category: 'general',
-        reminderEnabled: true
+        reminderEnabled: true,
+        tags: [],
+        subtasks: [],
+        recurrence: null
     });
 
     // Determine if we're in edit mode or create mode
@@ -52,7 +60,10 @@ const TaskModal = ({ isOpen, onClose, task = null, defaultDate = null }) => {
                     time: task.time || '09:00',
                     priority: task.priority || 'medium',
                     category: task.category || 'general',
-                    reminderEnabled: task.reminderEnabled ?? true
+                    reminderEnabled: task.reminderEnabled ?? true,
+                    tags: task.tags || [],
+                    subtasks: (task.subtasks || []).map(({ id, title, done }) => ({ id, title, done })),
+                    recurrence: task.recurrence || null
                 });
             } else {
                 // Reset to defaults for new task (optionally pre-filled date, e.g. from the calendar)
@@ -63,12 +74,18 @@ const TaskModal = ({ isOpen, onClose, task = null, defaultDate = null }) => {
                     time: '09:00',
                     priority: 'medium',
                     category: 'general',
-                    reminderEnabled: true
+                    reminderEnabled: true,
+                    tags: defaults?.tags || [],
+                    subtasks: [],
+                    recurrence: defaults?.recurrence || null,
+                    ...(defaults?.title ? { title: defaults.title } : {}),
+                    ...(defaults?.time ? { time: defaults.time } : {}),
+                    ...(defaults?.priority ? { priority: defaults.priority } : {})
                 });
             }
             setFormErrors({});
         }
-    }, [task, isOpen, defaultDate]);
+    }, [task, isOpen, defaultDate, defaults]);
 
     // Validate form fields before submission
     const validateForm = () => {
@@ -97,7 +114,7 @@ const TaskModal = ({ isOpen, onClose, task = null, defaultDate = null }) => {
         try {
             const taskPayload = {
                 ...formData,
-                dueDate: new Date(formData.dueDate)
+                subtasks: formData.subtasks.filter((s) => s.title.trim())
             };
 
             let result;
@@ -137,6 +154,7 @@ const TaskModal = ({ isOpen, onClose, task = null, defaultDate = null }) => {
                 title={title}
                 description={isEditMode ? 'Update the details of this task.' : 'Add a task with a due date and optional reminder.'}
                 hideDescription
+                className="max-w-xl"
                 onOpenAutoFocus={(event) => {
                     // Start typing in the title instead of landing on the close button
                     event.preventDefault();
@@ -262,6 +280,22 @@ const TaskModal = ({ isOpen, onClose, task = null, defaultDate = null }) => {
                                 />
                             </div>
                         </div>
+
+                        <TagInput
+                            value={formData.tags}
+                            onChange={(tags) => setFormData((prev) => ({ ...prev, tags }))}
+                        />
+
+                        <SubtaskEditor
+                            value={formData.subtasks}
+                            onChange={(subtasks) => setFormData((prev) => ({ ...prev, subtasks }))}
+                        />
+
+                        <RecurrencePicker
+                            value={formData.recurrence}
+                            dueDate={formData.dueDate}
+                            onChange={(recurrence) => setFormData((prev) => ({ ...prev, recurrence }))}
+                        />
 
                         {/* Reminder Toggle */}
                         <div className="flex items-center justify-between gap-3 rounded-lg bg-background-muted px-4 py-3">

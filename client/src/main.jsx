@@ -6,6 +6,7 @@ import { MotionConfig } from 'framer-motion'
 import App from './App'
 import { AuthProvider } from './context/AuthContext'
 import { TaskProvider } from './context/TaskContext'
+import { FocusProvider } from './context/FocusContext'
 import { ThemeProvider } from './context/ThemeContext'
 import './index.css'
 
@@ -17,6 +18,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
             <ThemeProvider>
                 <AuthProvider>
                     <TaskProvider>
+                        <FocusProvider>
                         <App />
                         <Toaster
                             position="top-right"
@@ -43,6 +45,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
                                 },
                             }}
                         />
+                        </FocusProvider>
                     </TaskProvider>
                 </AuthProvider>
             </ThemeProvider>

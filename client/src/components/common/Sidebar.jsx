@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     LayoutDashboard,
+    Columns3,
     CalendarDays,
     CheckCircle2,
     Clock,
@@ -41,6 +42,7 @@ const Sidebar = ({ isOpen, onClose }) => {
     const mainNavigationItems = [
         { path: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
         { path: '/today', icon: CheckSquare, label: "Today's Tasks" },
+        { path: '/board', icon: Columns3, label: 'Board' },
         { path: '/weekly-tracker', icon: CalendarDays, label: 'Weekly Tracker' },
         { path: '/upcoming', icon: Clock, label: 'Upcoming' },
         { path: '/completed', icon: CheckCircle2, label: 'Completed' },

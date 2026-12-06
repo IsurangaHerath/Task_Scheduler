@@ -15,20 +15,25 @@ A full-stack web application for managing daily tasks, setting reminders, and or
 - ✅ Set priority levels (Low, Medium, High)
 - ✅ Categorize tasks by custom categories
 - ✅ Set due dates and times
-- ✅ Drag and drop reordering
+- 🔁 Recurring tasks (daily, weekdays, weekly on chosen days, monthly, every N days/weeks/months, optional end date)
+- ☑️ Subtasks / checklists with progress
+- 🏷️ Tags with filtering
+- ⚡ Natural-language quick add: `Pay bills tomorrow 5pm #home !high`, `Standup every weekday 9:30`
 
 ### Organization
 - 📅 Today's Tasks view
 - 📆 Upcoming Tasks view
 - ✅ Completed Tasks history
 - 🗓️ Calendar view (Month, Week, Day)
+- 🗂️ Kanban board (by status or priority) with keyboard-accessible drag and drop
 - 🔍 Search and filter tasks
+- 🌍 Per-user time zones for "today" and reminder times
 
 ### Productivity
 - 📊 Dashboard with statistics
 - 📈 Weekly productivity chart
 - 📉 Progress tracking
-- 🔔 Browser notifications
+- ⏱️ Focus (pomodoro) timer linked to tasks, with daily/weekly focus stats
 - 📧 Email reminders (optional)
 
 ### User Experience

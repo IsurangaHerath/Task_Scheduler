@@ -4,6 +4,7 @@ import Sidebar from './Sidebar';
 import Header from './Header';
 import MobileNav from './MobileNav';
 import TaskModal from '../tasks/TaskModal';
+import FocusTimer from '../focus/FocusTimer';
 
 const Layout = () => {
     const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -42,6 +43,8 @@ const Layout = () => {
             <MobileNav onNewTask={() => setNewTaskOpen(true)} onMenuClick={() => setSidebarOpen(true)} />
 
             {newTaskOpen && <TaskModal isOpen onClose={() => setNewTaskOpen(false)} />}
+
+            <FocusTimer />
         </div>
     );
 };

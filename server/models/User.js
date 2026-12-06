@@ -3,7 +3,7 @@ const { pool } = require('../config/db');
 
 class User {
   static async create(userData) {
-    const { name, email, password, role, status, settings } = userData;
+    const { name, email, password, role, status, settings, timezone } = userData;
     
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
@@ -11,9 +11,9 @@ class User {
     const defaultSettings = '{"notifications":{"email":true,"browser":true},"theme":"light","reminderTime":15}';
     
     const result = await pool.query(
-      `INSERT INTO users (name, email, password, role, status, settings) 
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-      [name, email.toLowerCase(), hashedPassword, role || 'user', status || 'active', settings || defaultSettings]
+      `INSERT INTO users (name, email, password, role, status, settings, timezone)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+      [name, email.toLowerCase(), hashedPassword, role || 'user', status || 'active', settings || defaultSettings, timezone || null]
     );
     
     return this._parseUser(result.rows[0]);
@@ -52,7 +52,7 @@ class User {
   }
 
   static async update(id, updateData) {
-    const allowedFields = ['name', 'email', 'avatar', 'settings', 'role', 'status'];
+    const allowedFields = ['name', 'email', 'avatar', 'settings', 'role', 'status', 'timezone'];
     const updates = [];
     const values = [];
     let valueIndex = 1;

@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import authService from '../services/authService';
+import { detectTimeZone } from '../utils/dates';
 
 const AuthContext = createContext(null);
 
@@ -28,7 +29,18 @@ export const AuthProvider = ({ children }) => {
                 try {
                     // Verify token is still valid
                     const response = await authService.getCurrentUser();
-                    setUser(response.data.user);
+                    let currentUser = response.data.user;
+                    // Existing accounts have no time zone yet: use the browser's, once
+                    if (!currentUser.timezone) {
+                        try {
+                            const updated = await authService.updateProfile({ timezone: detectTimeZone() });
+                            currentUser = updated.data?.user || currentUser;
+                            localStorage.setItem('user', JSON.stringify(currentUser));
+                        } catch {
+                            // Not critical; the server falls back to UTC
+                        }
+                    }
+                    setUser(currentUser);
                     setToken(storedToken);
                 } catch (err) {
                     // Token is invalid, clear storage
@@ -50,7 +62,7 @@ export const AuthProvider = ({ children }) => {
             setError(null);
             setLoading(true);
 
-            const response = await authService.register(userData);
+            const response = await authService.register({ ...userData, timezone: detectTimeZone() });
 
             if (response.success) {
                 const { user: newUser, token: newToken } = response.data;

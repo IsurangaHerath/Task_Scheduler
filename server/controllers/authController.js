@@ -36,7 +36,7 @@ const { pool } = require('../config/db');
  * @body {string} password - User's password
  */
 const register = asyncHandler(async (req, res) => {
-    const { name, email, password } = req.body;
+    const { name, email, password, timezone } = req.body;
 
     // Check if user already exists
     const existingUser = await User.findByEmail(email);
@@ -51,7 +51,8 @@ const register = asyncHandler(async (req, res) => {
     const newUser = await User.create({
         name,
         email,
-        password
+        password,
+        timezone
     });
 
     // Generate authentication token
@@ -346,11 +347,12 @@ const getMe = asyncHandler(async (req, res) => {
  * @body {string} email - New email address
  */
 const updateProfile = asyncHandler(async (req, res) => {
-    const { name, email } = req.body;
+    const { name, email, timezone } = req.body;
 
     // Build update object with provided fields
     const updateData = {};
     if (name) updateData.name = name;
+    if (timezone) updateData.timezone = timezone;
 
     // Check if email is being changed and verify it's not already taken
     if (email && email !== req.user.email) {

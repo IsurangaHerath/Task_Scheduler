@@ -8,12 +8,14 @@ import {
     Moon,
     User,
     Settings,
-    LogOut
+    LogOut,
+    Timer
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useTasks } from '../../context/TaskContext';
+import { useFocus } from '../../context/FocusContext';
 import {
     DropdownMenu,
     DropdownMenuTrigger,
@@ -31,6 +33,7 @@ const PAGE_TITLES = {
     '/upcoming': 'Upcoming Tasks',
     '/completed': 'Completed Tasks',
     '/calendar': 'Calendar',
+    '/board': 'Board',
     '/settings': 'Settings',
     '/weekly-tracker': 'Weekly Tracker',
     '/admin': 'Admin Panel',
@@ -166,6 +169,7 @@ const Header = ({ onMenuClick }) => {
     const { theme, toggleTheme } = useTheme();
     const { tasks, todayTasks } = useTasks();
     const [editingTask, setEditingTask] = useState(null);
+    const { timer: focusTimer, panelOpen: focusOpen, setPanelOpen: setFocusOpen } = useFocus();
 
     const pageTitle = PAGE_TITLES[location.pathname] || 'TaskFlow';
     const today = new Date().toLocaleDateString('en-US', {
@@ -198,6 +202,16 @@ const Header = ({ onMenuClick }) => {
                 {/* Search, theme, notifications, user menu */}
                 <div className="flex items-center gap-1 md:gap-3">
                     <TaskSearch tasks={tasks} onSelect={setEditingTask} />
+
+                    <button
+                        onClick={() => setFocusOpen(!focusOpen)}
+                        className={`${iconButton} ${focusTimer.status !== 'idle' ? 'text-primary-dark' : ''}`}
+                        aria-label="Focus timer"
+                        aria-pressed={focusOpen}
+                        title="Focus timer"
+                    >
+                        <Timer className="w-5 h-5" />
+                    </button>
 
                     <button onClick={toggleTheme} className={iconButton} title={themeLabel} aria-label={themeLabel}>
                         {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}

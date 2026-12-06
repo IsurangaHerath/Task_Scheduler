@@ -7,10 +7,17 @@ import {
     Calendar,
     Edit2,
     Trash2,
-    MoreVertical
+    MoreVertical,
+    Repeat,
+    ListChecks,
+    Timer
 } from 'lucide-react';
 import { useState } from 'react';
 import { useTasks } from '../../context/TaskContext';
+import { useFocus } from '../../context/FocusContext';
+import { parseDateOnly } from '../../utils/dates';
+import { describeRecurrence } from '../../utils/recurrence';
+import { tagColor } from '../../utils/tags';
 import {
     DropdownMenu,
     DropdownMenuTrigger,
@@ -29,8 +36,12 @@ import {
  * @param {function} onEdit - Callback function to open edit modal
  */
 const TaskCard = ({ task, compact = false, onEdit }) => {
-    const { toggleComplete, deleteTask } = useTasks();
+    const { toggleComplete, deleteTask, toggleSubtask } = useTasks();
+    const { start: startFocus } = useFocus();
     const [isCompleting, setIsCompleting] = useState(false);
+    const [showChecklist, setShowChecklist] = useState(false);
+    const subtasks = task.subtasks || [];
+    const doneSubtasks = subtasks.filter((s) => s.done).length;
 
     // Handle task completion toggle with loading state
     const handleToggleComplete = async () => {
@@ -77,7 +88,7 @@ const TaskCard = ({ task, compact = false, onEdit }) => {
     const isCompleted = task.status === 'completed';
 
     // Get formatted due date
-    const formattedDueDate = format(new Date(task.dueDate), 'MMM d, yyyy');
+    const formattedDueDate = format(parseDateOnly(task.dueDate), 'MMM d, yyyy');
 
     // Determine card styling based on completion status
     const getCardBaseClasses = () => {
@@ -125,6 +136,12 @@ const TaskCard = ({ task, compact = false, onEdit }) => {
                     <div className="flex items-center gap-2 mt-1">
                         <span className={`w-2 h-2 rounded-full ${getPriorityColorClass(task.priority)}`} />
                         <span className="text-xs text-text-muted">{task.time}</span>
+                        {task.recurrence && (
+                            <Repeat className="w-3 h-3 text-text-muted" aria-label={describeRecurrence(task.recurrence)} />
+                        )}
+                        {subtasks.length > 0 && (
+                            <span className="text-xs text-text-muted">{doneSubtasks}/{subtasks.length}</span>
+                        )}
                     </div>
                 </div>
             </motion.div>
@@ -180,6 +197,11 @@ const TaskCard = ({ task, compact = false, onEdit }) => {
                                 <DropdownMenuItem onSelect={handleEdit}>
                                     <Edit2 className="w-4 h-4" aria-hidden="true" /> Edit
                                 </DropdownMenuItem>
+                                {!isCompleted && (
+                                    <DropdownMenuItem onSelect={() => startFocus(task)}>
+                                        <Timer className="w-4 h-4" aria-hidden="true" /> Start focus
+                                    </DropdownMenuItem>
+                                )}
                                 <DropdownMenuItem destructive onSelect={handleDelete}>
                                     <Trash2 className="w-4 h-4" aria-hidden="true" /> Delete
                                 </DropdownMenuItem>
@@ -219,7 +241,67 @@ const TaskCard = ({ task, compact = false, onEdit }) => {
                                 {task.category}
                             </span>
                         )}
+
+                        {/* Tags: neutral label with a colour dot */}
+                        {(task.tags || []).map((tag) => (
+                            <span key={tag} className="badge-neutral gap-1.5">
+                                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: tagColor(tag) }} aria-hidden="true" />
+                                #{tag}
+                            </span>
+                        ))}
+
+                        {task.recurrence && (
+                            <span className="flex items-center gap-1 text-sm text-text-muted">
+                                <Repeat className="w-4 h-4" aria-hidden="true" />
+                                <span>{describeRecurrence(task.recurrence)}</span>
+                            </span>
+                        )}
+
+                        {subtasks.length > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => setShowChecklist((v) => !v)}
+                                aria-expanded={showChecklist}
+                                aria-controls={`checklist-${task._id}`}
+                                className="flex items-center gap-1 text-sm text-text-muted hover:text-text-primary"
+                            >
+                                <ListChecks className="w-4 h-4" aria-hidden="true" />
+                                {doneSubtasks}/{subtasks.length}
+                                <span className="sr-only">checklist items done. {showChecklist ? 'Hide' : 'Show'} checklist</span>
+                            </button>
+                        )}
                     </div>
+
+                    {/* Checklist progress + items */}
+                    {subtasks.length > 0 && (
+                        <div className="mt-3">
+                            <div className="h-1.5 rounded-full bg-background-muted overflow-hidden" aria-hidden="true">
+                                <div
+                                    className="h-full bg-primary-dark transition-all"
+                                    style={{ width: `${(doneSubtasks / subtasks.length) * 100}%` }}
+                                />
+                            </div>
+                            {showChecklist && (
+                                <ul id={`checklist-${task._id}`} className="mt-3 space-y-1.5">
+                                    {subtasks.map((s) => (
+                                        <li key={s.id}>
+                                            <label className="flex items-center gap-2 text-sm cursor-pointer">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={s.done}
+                                                    onChange={(e) => toggleSubtask(task._id, s.id, e.target.checked)}
+                                                    className="checkbox-custom shrink-0"
+                                                />
+                                                <span className={s.done ? 'line-through text-text-muted' : 'text-text-secondary'}>
+                                                    {s.title}
+                                                </span>
+                                            </label>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </div>
+                    )}
                 </div>
             </div>
         </motion.div>
